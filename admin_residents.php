@@ -539,6 +539,11 @@ try {
                                     </td>
                                     <td data-label="" style="text-align: right; white-space: nowrap;">
                                         <div style="display: inline-flex; gap: 6px;">
+                                            <a href="admin_resident_view.php?id=<?= $res['resident_id']; ?>" 
+                                               class="btn" 
+                                               style="padding: 6px 12px; font-size: 0.78rem; text-decoration: none; font-family: 'Verdana', Geneva, Tahoma, sans-serif; display: inline-flex; align-items: center; gap: 4px; background: #1e293b; border-color: #1e293b;">
+                                                👁 View
+                                            </a>
                                             <a href="admin_resident_edit.php?id=<?= $res['resident_id']; ?>" 
                                                class="btn" 
                                                style="padding: 6px 12px; font-size: 0.78rem; text-decoration: none; font-family: 'Verdana', Geneva, Tahoma, sans-serif; display: inline-flex; align-items: center; gap: 4px;">
