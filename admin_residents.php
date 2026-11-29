@@ -239,6 +239,134 @@ try {
             align-items: center;
             gap: 12px;
         }
+
+        /* ===== RESPONSIVE: Mobile at Tablet layout para sa Admin Residents ===== */
+        @media (max-width: 768px) {
+            /* Header: stack vertically */
+            .res-container > div:first-of-type {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+            }
+            .res-container > div:first-of-type .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            /* Stats row: 2 columns sa mobile */
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 10px;
+            }
+            .mini-stat {
+                padding: 14px 12px;
+            }
+            .mini-stat .num {
+                font-size: 1.5rem;
+            }
+
+            /* Filter bar: stack sa isang column */
+            .filter-bar {
+                flex-direction: column;
+                gap: 10px;
+                padding: 14px;
+            }
+            .filter-bar input[type="text"],
+            .filter-bar select,
+            .filter-bar button,
+            .filter-bar .btn-new-request {
+                width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box;
+            }
+            .filter-bar button {
+                width: 100% !important;
+            }
+
+            /* Table: card-style layout sa mobile — bawat row ay isang card */
+            .res-table thead {
+                display: none;
+            }
+            .res-table,
+            .res-table tbody,
+            .res-table tr,
+            .res-table td {
+                display: block;
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .res-table tr {
+                padding: 16px;
+                border-bottom: 2px solid #e2e8f0;
+                position: relative;
+            }
+            .res-table td {
+                padding: 4px 0;
+                border-bottom: none;
+                text-align: left !important;
+                font-size: 0.84rem;
+            }
+            /* Label bago ang data ng bawat cell */
+            .res-table td::before {
+                content: attr(data-label);
+                display: block;
+                font-size: 0.7rem;
+                font-weight: 700;
+                color: #64748b;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                margin-bottom: 2px;
+            }
+            /* ID cell: maliit sa kanan itaas */
+            .res-table td:first-child {
+                position: absolute;
+                top: 16px;
+                right: 16px;
+                width: auto;
+                padding: 0;
+            }
+            .res-table td:first-child::before {
+                display: none;
+            }
+            /* Actions: full width sa ibaba */
+            .res-table td:last-child {
+                margin-top: 10px;
+                padding-top: 10px;
+                border-top: 1px solid #f1f5f9;
+            }
+            .res-table td:last-child > div {
+                display: flex !important;
+                width: 100%;
+                gap: 8px;
+            }
+            .res-table td:last-child > div > a,
+            .res-table td:last-child > div > form {
+                flex: 1;
+            }
+            .res-table td:last-child > div > form button,
+            .res-table td:last-child > div > a {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            /* Mas maliit na padding sa sobrang makitid na screen */
+            .res-container {
+                padding: 0 4px !important;
+            }
+            .page-main.top {
+                padding: 16px 10px 32px !important;
+            }
+            .stats-row {
+                gap: 8px;
+            }
+            .mini-stat .num {
+                font-size: 1.3rem;
+            }
+            .mini-stat .lbl {
+                font-size: 0.68rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -370,10 +498,10 @@ try {
                                     $initials = strtoupper(substr($res["first_name"] ?: "R", 0, 1) . substr($res["last_name"] ?: "", 0, 1));
                                 ?>
                                 <tr>
-                                    <td>
+                                    <td data-label="ID">
                                         <span style="font-weight: 700; color: #0f172a;">#<?= $res["resident_id"]; ?></span>
                                     </td>
-                                    <td>
+                                    <td data-label="Resident">
                                         <div class="user-cell">
                                             <?php if (!empty($res["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $res["profile_pic"])): ?>
                                                 <img src="uploads/<?= htmlspecialchars($res["profile_pic"], ENT_QUOTES); ?>" alt="Profile" class="res-avatar">
@@ -386,30 +514,30 @@ try {
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Age / Gender">
                                         <div><strong style="color: #0f172a;"><?= (int)$res["age"]; ?></strong> yrs old</div>
                                         <span style="font-size: 0.78rem; color: #64748b;">
                                             <?= htmlspecialchars($res["sex"], ENT_QUOTES); ?>
                                         </span>
                                     </td>
-                                    <td>
+                                    <td data-label="Contact">
                                         <div>📞 <?= htmlspecialchars($res["mobile"] ?: "N/A", ENT_QUOTES); ?></div>
                                         <div style="font-size: 0.78rem; color: #64748b;">✉️ <?= htmlspecialchars($res["email"], ENT_QUOTES); ?></div>
                                     </td>
-                                    <td>
+                                    <td data-label="Address">
                                         <div><?= htmlspecialchars($res["street"] ?: "N/A", ENT_QUOTES); ?></div>
                                         <div style="font-size: 0.78rem; color: #64748b;"><?= htmlspecialchars($res["barangay"] . ", " . $res["city"], ENT_QUOTES); ?></div>
                                     </td>
-                                    <td>
+                                    <td data-label="Requests">
                                         <a href="admin_history.php?search=<?= urlencode($res['email']); ?>" 
                                            style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #0f172a;">
                                             📄 <?= (int)$res["total_requests"]; ?> requests
                                         </a>
                                     </td>
-                                    <td style="color: #64748b; font-size: 0.82rem; white-space: nowrap;">
+                                    <td data-label="Registered" style="color: #64748b; font-size: 0.82rem; white-space: nowrap;">
                                         <?= date("M d, Y", strtotime($res["created_at"])); ?>
                                     </td>
-                                    <td style="text-align: right; white-space: nowrap;">
+                                    <td data-label="" style="text-align: right; white-space: nowrap;">
                                         <div style="display: inline-flex; gap: 6px;">
                                             <a href="admin_resident_edit.php?id=<?= $res['resident_id']; ?>" 
                                                class="btn" 
