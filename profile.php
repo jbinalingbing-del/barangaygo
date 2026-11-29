@@ -190,7 +190,9 @@ if (!empty($user["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $user["p
                     <div class="profile-sidebar">
                         <div class="avatar-wrap">
                             <?php if (!empty($user["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $user["profile_pic"])): ?>
-                                <img src="uploads/<?= htmlspecialchars($user["profile_pic"], ENT_QUOTES); ?>" alt="Resident Photo" id="avatarPreview" class="avatar-img">
+                                <a href="uploads/<?= htmlspecialchars($user["profile_pic"], ENT_QUOTES); ?>" target="_blank" title="Click para makita ang full size">
+                                    <img src="uploads/<?= htmlspecialchars($user["profile_pic"], ENT_QUOTES); ?>" alt="Resident Photo" id="avatarPreview" class="avatar-img" style="cursor: pointer;">
+                                </a>
                             <?php else: ?>
                                 <div id="avatarFallback" class="avatar-fallback">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

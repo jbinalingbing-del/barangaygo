@@ -355,9 +355,11 @@ $initials = strtoupper(
                 <!-- Resident Profile Photo -->
                 <div class="rv-photo-wrap">
                     <?php if (!empty($resident["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $resident["profile_pic"])): ?>
-                        <img src="uploads/<?= htmlspecialchars($resident["profile_pic"], ENT_QUOTES); ?>" 
-                             alt="<?= htmlspecialchars($resident["full_name"], ENT_QUOTES); ?>" 
-                             class="rv-photo">
+                        <a href="uploads/<?= htmlspecialchars($resident["profile_pic"], ENT_QUOTES); ?>" target="_blank" title="Click para makita ang full size photo">
+                            <img src="uploads/<?= htmlspecialchars($resident["profile_pic"], ENT_QUOTES); ?>" 
+                                 alt="<?= htmlspecialchars($resident["full_name"], ENT_QUOTES); ?>" 
+                                 class="rv-photo" style="cursor: pointer;">
+                        </a>
                     <?php else: ?>
                         <div class="rv-photo-fallback"><?= $initials; ?></div>
                     <?php endif; ?>
