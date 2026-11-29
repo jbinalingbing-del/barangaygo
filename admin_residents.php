@@ -502,17 +502,17 @@ try {
                                         <span style="font-weight: 700; color: #0f172a;">#<?= $res["resident_id"]; ?></span>
                                     </td>
                                     <td data-label="Resident">
-                                        <div class="user-cell">
+                                        <a href="admin_resident_view.php?id=<?= $res['resident_id']; ?>" class="user-cell" style="text-decoration: none; color: inherit;">
                                             <?php if (!empty($res["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $res["profile_pic"])): ?>
-                                                <img src="uploads/<?= htmlspecialchars($res["profile_pic"], ENT_QUOTES); ?>" alt="Profile" class="res-avatar">
+                                                <img src="uploads/<?= htmlspecialchars($res["profile_pic"], ENT_QUOTES); ?>" alt="Profile" class="res-avatar" style="cursor: pointer;">
                                             <?php else: ?>
-                                                <div class="res-avatar"><?= $initials; ?></div>
+                                                <div class="res-avatar" style="cursor: pointer;"><?= $initials; ?></div>
                                             <?php endif; ?>
                                             <div>
                                                 <strong style="color: #0f172a;"><?= htmlspecialchars($res["full_name"], ENT_QUOTES); ?></strong>
                                                 <div style="font-size: 0.78rem; color: #64748b;"><?= htmlspecialchars($res["civil_status"], ENT_QUOTES); ?></div>
                                             </div>
-                                        </div>
+                                        </a>
                                     </td>
                                     <td data-label="Age / Gender">
                                         <div><strong style="color: #0f172a;"><?= (int)$res["age"]; ?></strong> yrs old</div>
