@@ -13,7 +13,7 @@
 if (!defined('SMTP_HOST'))      define('SMTP_HOST', 'smtp.gmail.com');
 if (!defined('SMTP_PORT'))      define('SMTP_PORT', 587); // Gmail STARTTLS Port
 if (!defined('SMTP_USER'))      define('SMTP_USER', 'barangayop@gmail.com'); // Iyong Gmail Sender address
-if (!defined('SMTP_PASS'))      define('SMTP_PASS', 'effujijducmaznbw'); // 16-character Google App Password
+if (!defined('SMTP_PASS'))      define('SMTP_PASS', 'awnvmxmiolmqjncz'); // 16-character Google App Password
 if (!defined('SMTP_FROM_NAME')) define('SMTP_FROM_NAME', 'BarangayGo Portal');
 
 /**
@@ -101,8 +101,8 @@ HTML;
 function send_smtp_mail($to, $to_name, $subject, $body_html) {
     $host = SMTP_HOST;
     $port = SMTP_PORT;
-    $user = SMTP_USER;
-    $pass = SMTP_PASS;
+    $user = trim(SMTP_USER);
+    $pass = str_replace(' ', '', trim(SMTP_PASS));
     $from_name = SMTP_FROM_NAME;
 
     $timeout = 15;
