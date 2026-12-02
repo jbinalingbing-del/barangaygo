@@ -62,8 +62,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $full_name   = trim("$salutation $first_name $middle_name $last_name");
 
     $mobile       = trim($_POST["mobile"]       ?? $user["mobile"]);
+    $birthday     = trim($_POST["birthday"]     ?? ($user["birthday"] ?? ""));
     $sex          = trim($_POST["sex"]          ?? $user["sex"]);
     $civil_status = trim($_POST["civil_status"] ?? $user["civil_status"]);
+
+    $dob = DateTime::createFromFormat("Y-m-d", $birthday);
+    $valid_dob = ($dob && $dob->format("Y-m-d") === $birthday && $dob <= new DateTime());
+    $age = $valid_dob ? $dob->diff(new DateTime())->y : 0;
 
     $street   = trim($_POST["street"]   ?? $user["street"]);
     $barangay = trim($_POST["barangay"] ?? $user["barangay"]);
@@ -85,6 +90,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($first_name === "" || $last_name === "") {
         $error = "First Name and Last Name cannot be empty.";
+    } elseif (!$valid_dob || $age >= 130) {
+        $error = "Please enter a valid birthday.";
+    } elseif ($age < 18) {
+        $error = "You must be at least 18 years old. Below 18 is not allowed.";
     } elseif ($mobile !== "" && !preg_match('/^09\d{9}$/', $mobile)) {
         $error = "Mobile Number must be 11 digits (e.g. 09XXXXXXXXX).";
     } elseif ($error === "") {
@@ -92,28 +101,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if ($pdo) {
                 $sql = "UPDATE residents SET 
                             salutation = ?, first_name = ?, middle_name = ?, last_name = ?, full_name = ?,
-                            mobile = ?, sex = ?, civil_status = ?,
+                            birthday = ?, age = ?, mobile = ?, sex = ?, civil_status = ?,
                             street = ?, barangay = ?, city = ?, province = ?, region = ?,
                             profile_pic = ?
                         WHERE resident_id = ?";
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute([
                     $salutation, $first_name, $middle_name, $last_name, $full_name,
-                    $mobile, $sex, $civil_status,
+                    $birthday, $age, $mobile, $sex, $civil_status,
                     $street, $barangay, $city, $province, $region,
                     $new_pic, $resident_id
                 ]);
             } elseif ($conn) {
                 $sql = "UPDATE residents SET 
                             salutation = ?, first_name = ?, middle_name = ?, last_name = ?, full_name = ?,
-                            mobile = ?, sex = ?, civil_status = ?,
+                            birthday = ?, age = ?, mobile = ?, sex = ?, civil_status = ?,
                             street = ?, barangay = ?, city = ?, province = ?, region = ?,
                             profile_pic = ?
                         WHERE resident_id = ?";
                 $stmt = mysqli_prepare($conn, $sql);
-                mysqli_stmt_bind_param($stmt, "ssssssssssssssi",
+                mysqli_stmt_bind_param($stmt, "ssssssisssssssssi",
                     $salutation, $first_name, $middle_name, $last_name, $full_name,
-                    $mobile, $sex, $civil_status,
+                    $birthday, $age, $mobile, $sex, $civil_status,
                     $street, $barangay, $city, $province, $region,
                     $new_pic, $resident_id
                 );
@@ -129,6 +138,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $user["middle_name"]  = $middle_name;
             $user["last_name"]    = $last_name;
             $user["full_name"]    = $full_name;
+            $user["birthday"]     = $birthday;
+            $user["age"]          = $age;
             $user["mobile"]       = $mobile;
             $user["sex"]          = $sex;
             $user["civil_status"] = $civil_status;
@@ -273,8 +284,11 @@ if (!empty($user["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $user["p
 
                         <div class="row two">
                             <div class="field">
-                                <label for="birthday">Birthday (Fixed)</label>
-                                <input type="text" id="birthday" value="<?= htmlspecialchars($user["birthday"] ?? "", ENT_QUOTES); ?>" readonly>
+                                <label for="birthday">Birthday</label>
+                                <input type="date" id="birthday" name="birthday"
+                                       value="<?= htmlspecialchars($user["birthday"] ?? "", ENT_QUOTES); ?>"
+                                       max="<?= date('Y-m-d', strtotime('-18 years')); ?>" required>
+                                <span id="err-birthday" style="color: #dc2626; font-size: 0.76rem; display: block; margin-top: 4px;"></span>
                             </div>
                             <div class="field">
                                 <label for="age">Age</label>
@@ -371,6 +385,57 @@ picInput.addEventListener('change', function () {
         reader.readAsDataURL(this.files[0]);
     }
 });
+
+// Live Age calculation at 18+ validation sa Birthday
+var bdayInput = document.getElementById('birthday');
+var ageInput  = document.getElementById('age');
+var errBday   = document.getElementById('err-birthday');
+var profForm  = document.getElementById('profileForm');
+
+function computeProfileAge(val) {
+    if (!val) return null;
+    var parts = val.split('-');
+    if (parts.length !== 3) return null;
+    var dob = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    if (isNaN(dob.getTime())) return null;
+    var today = new Date();
+    var age = today.getFullYear() - dob.getFullYear();
+    var m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+    return age;
+}
+
+function validateProfileBirthday() {
+    if (!bdayInput) return true;
+    var age = computeProfileAge(bdayInput.value);
+    if (age === null || age < 0 || age >= 130) {
+        if (errBday) errBday.textContent = 'Please enter a valid birthday.';
+        bdayInput.style.borderColor = '#dc2626';
+        return false;
+    }
+    if (ageInput) ageInput.value = age + ' yrs old';
+    if (age < 18) {
+        if (errBday) errBday.textContent = 'You must be at least 18 years old. Below 18 is not allowed.';
+        bdayInput.style.borderColor = '#dc2626';
+        return false;
+    }
+    if (errBday) errBday.textContent = '';
+    bdayInput.style.borderColor = '';
+    return true;
+}
+
+if (bdayInput) {
+    bdayInput.addEventListener('change', validateProfileBirthday);
+    bdayInput.addEventListener('input', validateProfileBirthday);
+}
+if (profForm) {
+    profForm.addEventListener('submit', function (e) {
+        if (!validateProfileBirthday()) {
+            e.preventDefault();
+            if (bdayInput) bdayInput.focus();
+        }
+    });
+}
 </script>
 
 </body>
