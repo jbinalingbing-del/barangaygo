@@ -16,7 +16,7 @@ function get_payment_settings($pdo = null, $conn = null): array {
         "instructions"                 => "Scan the GCash QR code using your GCash, Maya, or any QR Ph banking app to pay the document fee.",
         "fee_barangay_clearance"       => 50.00,
         "fee_certificate_of_residency" => 50.00,
-        "fee_certificate_of_indigency" => 0.00,
+        "fee_certificate_of_indigency" => 50.00,
         "fee_business_clearance"       => 200.00,
     ];
 

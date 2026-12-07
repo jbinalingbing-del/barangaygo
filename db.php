@@ -287,13 +287,20 @@ function ensure_barangaygo_database_ready($conn) {
             `instructions` TEXT NULL,
             `fee_barangay_clearance` DECIMAL(10,2) NOT NULL DEFAULT 50.00,
             `fee_certificate_of_residency` DECIMAL(10,2) NOT NULL DEFAULT 50.00,
-            `fee_certificate_of_indigency` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `fee_certificate_of_indigency` DECIMAL(10,2) NOT NULL DEFAULT 50.00,
             `fee_business_clearance` DECIMAL(10,2) NOT NULL DEFAULT 200.00,
             `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     }
     @mysqli_query($conn, "INSERT IGNORE INTO `payment_settings` (`id`, `instructions`)
-        VALUES (1, 'Scan the QR code using GCash, Maya, or any QR Ph banking app to pay the document fee.')");
+        VALUES (1, 'Scan the GCash QR code using your GCash, Maya, or any QR Ph banking app to pay the document fee.')");
+    @mysqli_query($conn, "UPDATE `payment_settings`
+        SET `fee_certificate_of_indigency` = 50.00,
+            `payment_method` = 'GCash (InstaPay QR)',
+            `account_name` = 'BarangayGo GCash'
+        WHERE `id` = 1
+          AND `fee_certificate_of_indigency` = 0.00
+          AND `payment_method` = 'GCash / Maya / QR Ph'");
 }
 
 // Patakbuhin ang auto-repair tuwing may koneksyon
