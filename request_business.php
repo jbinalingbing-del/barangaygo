@@ -76,11 +76,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $final_type    = ($business_type == "Other") ? "Other: " . $business_type_other : $business_type;
             $final_purpose = ($purpose == "Other") ? "Other: " . $purpose_other : $purpose;
             $resident_id   = $_SESSION["resident_id"];
+            $payment_date  = ($service_fee > 0) ? date("Y-m-d H:i:s") : null;
 
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, business_name, business_address, business_type, purpose, id_type, id_front, id_back, selfie, payment_amount, payment_status, payment_receipt, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
+                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, business_name, business_address, business_type, purpose, id_type, id_front, id_back, selfie, payment_amount, payment_status, payment_receipt, payment_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, "isssssssssdss", $resident_id, $service_key, $business_name, $business_address, $final_type, $final_purpose, $id_type, $front, $back, $selfie, $service_fee, $payment_status, $receipt);
+                    mysqli_stmt_bind_param($stmt, "isssssssssdsss", $resident_id, $service_key, $business_name, $business_address, $final_type, $final_purpose, $id_type, $front, $back, $selfie, $service_fee, $payment_status, $receipt, $payment_date);
                     if (mysqli_stmt_execute($stmt)) {
                         header("Location: request_submitted.php");
                         exit();

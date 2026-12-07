@@ -1,6 +1,6 @@
 <?php
 // Naka-lock na navigation bar para sa lahat ng resident pages
-// Gumamit ng $active_nav bago i-include ('services', 'my_requests', 'notifications', 'profile')
+// Gumamit ng $active_nav bago i-include ('services', 'dashboard', 'my_requests', 'transactions', 'notifications', 'profile')
 $active_nav = $active_nav ?? '';
 
 // Kunin ang bilang ng hindi pa nababasang notifications
@@ -45,6 +45,10 @@ if (isset($_SESSION["resident_id"])) {
         <a href="my_requests.php"<?= $active_nav === 'my_requests' ? ' class="active"' : ''; ?>>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg>
             My Requests
+        </a>
+        <a href="transactions.php"<?= $active_nav === 'transactions' ? ' class="active"' : ''; ?>>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            Transactions
         </a>
         <a href="notifications.php" id="navNotifLink" style="position:relative;"<?= $active_nav === 'notifications' ? ' class="active"' : ''; ?>>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>

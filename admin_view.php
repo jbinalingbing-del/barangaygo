@@ -85,11 +85,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_payment"])) {
     if (in_array($new_pay, ["Paid", "Unpaid"], true)) {
         try {
             if ($pdo) {
-                $pdo->prepare("UPDATE requests SET payment_status = ? WHERE request_id = ?")
-                    ->execute([$new_pay, $request_id]);
+                if ($new_pay === "Paid") {
+                    $pdo->prepare("UPDATE requests SET payment_status = 'Paid', payment_date = COALESCE(payment_date, NOW()) WHERE request_id = ?")
+                        ->execute([$request_id]);
+                } else {
+                    $pdo->prepare("UPDATE requests SET payment_status = 'Unpaid' WHERE request_id = ?")
+                        ->execute([$request_id]);
+                }
             } elseif ($conn) {
-                $sp = mysqli_prepare($conn, "UPDATE requests SET payment_status = ? WHERE request_id = ?");
-                mysqli_stmt_bind_param($sp, "si", $new_pay, $request_id);
+                if ($new_pay === "Paid") {
+                    $sp = mysqli_prepare($conn, "UPDATE requests SET payment_status = 'Paid', payment_date = COALESCE(payment_date, NOW()) WHERE request_id = ?");
+                } else {
+                    $sp = mysqli_prepare($conn, "UPDATE requests SET payment_status = 'Unpaid' WHERE request_id = ?");
+                }
+                mysqli_stmt_bind_param($sp, "i", $request_id);
                 mysqli_stmt_execute($sp);
             }
             $message = "Payment status updated to '$new_pay'.";
@@ -395,6 +404,17 @@ try {
                             <?php endif; ?>
                         </span>
                     </div>
+                    <?php if (!empty($req["payment_date"]) || $pay_amt > 0): ?>
+                        <div class="view-row">
+                            <span>Payment Date:</span>
+                            <span>
+                                <?php
+                                    $pdate_raw = !empty($req["payment_date"]) ? $req["payment_date"] : (!empty($req["payment_receipt"]) ? $req["created_at"] : "");
+                                    echo $pdate_raw ? date("M d, Y · g:i A", strtotime($pdate_raw)) : "Not recorded";
+                                ?>
+                            </span>
+                        </div>
+                    <?php endif; ?>
                     <?php if (!empty($req["remarks"])): ?>
                         <div class="view-row"><span>Admin Remarks:</span> <span style="color: var(--warn);"><?= htmlspecialchars($req["remarks"], ENT_QUOTES); ?></span></div>
                     <?php endif; ?>
