@@ -24,11 +24,20 @@ if ($is_live) {
     $dbPort = 3306;
 }
 
-// 1. MySQLi Connection ($conn)
-$conn = @mysqli_connect($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
+// 1. MySQLi Connection ($conn) - Gumagamit ng try/catch para hindi mag-Fatal Error sa PHP 8.1+
+$conn = null;
+try {
+    $conn = @mysqli_connect($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
+} catch (Throwable $e) {
+    $conn = null;
+}
 if (!$conn && !$is_live) {
     // Subukan ang port 3308 kung local WAMP MariaDB
-    $conn = @mysqli_connect($dbHost, $dbUser, $dbPass, $dbName, 3308);
+    try {
+        $conn = @mysqli_connect($dbHost, $dbUser, $dbPass, $dbName, 3308);
+    } catch (Throwable $e) {
+        $conn = null;
+    }
 }
 
 if ($conn) {
