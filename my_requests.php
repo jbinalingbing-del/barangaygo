@@ -441,6 +441,14 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                                 <span><?= (int)$r["years_of_residency"]; ?> years</span>
                             </div>
                             <?php endif; ?>
+                            <?php
+                                $r_amt = (float)($r["payment_amount"] ?? 0);
+                                $r_pst = $r["payment_status"] ?? ($r_amt <= 0 ? "Free" : "Unpaid");
+                            ?>
+                            <div class="tl-info-item">
+                                <small>Payment</small>
+                                <span><?= $r_amt > 0 ? "&#8369;" . number_format($r_amt, 2) . " (" . htmlspecialchars($r_pst, ENT_QUOTES) . ")" : "FREE"; ?></span>
+                            </div>
                         </div>
 
                         <!-- Status description -->

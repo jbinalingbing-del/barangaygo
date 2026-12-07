@@ -2,6 +2,7 @@
 session_start();
 include "db.php";
 require_once __DIR__ . "/functions.php";
+require_once __DIR__ . "/payment_helper.php";
 
 // Kailangang naka-login
 if (!isset($_SESSION["resident_id"])) {
@@ -11,6 +12,10 @@ if (!isset($_SESSION["resident_id"])) {
 
 $service_key  = "certificate_of_residency";
 $service_name = "Certificate of Residency";
+
+$pay_settings   = get_payment_settings($pdo ?? null, $conn ?? null);
+$service_fee    = get_service_fee($pay_settings, $service_key);
+$payment_status = ($service_fee <= 0) ? "Free" : "Unpaid";
 
 $purposes = ["Employment", "School / Scholarship", "Bank / Loan", "Passport / Government ID", "Medical Assistance", "Other"];
 $id_types = ["School ID", "National ID (PhilSys)", "Driver's License", "UMID"];
@@ -57,9 +62,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $years_value   = (int) $years;
 
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, purpose, years_of_residency, id_type, id_front, id_back, selfie, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
+                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, purpose, years_of_residency, id_type, id_front, id_back, selfie, payment_amount, payment_status, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, "ississss", $resident_id, $service_key, $final_purpose, $years_value, $id_type, $front, $back, $selfie);
+                    mysqli_stmt_bind_param($stmt, "ississssds", $resident_id, $service_key, $final_purpose, $years_value, $id_type, $front, $back, $selfie, $service_fee, $payment_status);
                     if (mysqli_stmt_execute($stmt)) {
                         header("Location: request_submitted.php");
                         exit();
@@ -161,6 +166,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <span class="field-error" id="err-selfie"></span>
                         <p class="hint">Ensure your face and ID are clearly visible.</p>
                     </div>
+
+                    <?php render_request_qr_box($pay_settings, $service_key, $service_name); ?>
 
                     <label class="check" id="agree_wrap">
                         <input type="checkbox" id="agree" name="agree" value="1" required>

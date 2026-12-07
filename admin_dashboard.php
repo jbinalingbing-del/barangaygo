@@ -57,6 +57,7 @@ try {
             <a href="admin_dashboard.php" class="active">Dashboard</a>
             <a href="admin_residents.php">Residents</a>
             <a href="admin_history.php">All Requests</a>
+            <a href="admin_payment.php">Payment QR</a>
             <a href="admin_logout.php">Logout</a>
         </div>
     </nav>
@@ -68,9 +69,14 @@ try {
                     <h1 style="margin: 0; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;">Dashboard</h1>
                     <p class="page-sub" style="margin: 4px 0 0;">Select a service to view requests or manage registered residents.</p>
                 </div>
-                <a href="admin_residents.php" class="btn" style="background: #1e293b; border-color: #1e293b; color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em;">
-                    👥 Manage Residents (<?= $total_residents; ?>)
-                </a>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a href="admin_payment.php" class="btn" style="background: var(--accent, #7c3aed); border-color: var(--accent, #7c3aed); color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em;">
+                        💳 Payment QR
+                    </a>
+                    <a href="admin_residents.php" class="btn" style="background: #1e293b; border-color: #1e293b; color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em;">
+                        👥 Manage Residents (<?= $total_residents; ?>)
+                    </a>
+                </div>
             </div>
 
             <div class="dashboard-grid">

@@ -91,7 +91,7 @@ if (!$pdo && !$conn) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($service_name, ENT_QUOTES); ?></title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=20261129-1">
 </head>
 <body>
 
@@ -102,6 +102,7 @@ if (!$pdo && !$conn) {
             <a href="admin_dashboard.php">Dashboard</a>
             <a href="admin_residents.php">Residents</a>
             <a href="admin_history.php">All Requests</a>
+            <a href="admin_payment.php">Payment QR</a>
             <a href="admin_logout.php">Logout</a>
         </div>
     </nav>
@@ -147,11 +148,11 @@ if (!$pdo && !$conn) {
                         <?php else: ?>
                             <?php foreach ($rows as $i => $row): ?>
                                 <tr>
-                                    <td style="font-weight: 700; color: #0f172a;"><?= $i + 1; ?></td>
-                                    <td><strong><?= htmlspecialchars($row["name"], ENT_QUOTES); ?></strong></td>
-                                    <td style="color: #64748b;"><?= htmlspecialchars($row["date"], ENT_QUOTES); ?></td>
-                                    <td><span class="badge <?= $statuses[$row["status"]] ?? "badge-pending"; ?>"><?= htmlspecialchars($row["status"], ENT_QUOTES); ?></span></td>
-                                    <td class="action"><a href="admin_view.php?id=<?= (int) $row["id"]; ?>" class="btn btn-sm">View</a></td>
+                                    <td data-label="No." style="font-weight: 700; color: #0f172a;"><?= $i + 1; ?></td>
+                                    <td data-label="Name"><strong><?= htmlspecialchars($row["name"], ENT_QUOTES); ?></strong></td>
+                                    <td data-label="Date" style="color: #64748b;"><?= htmlspecialchars($row["date"], ENT_QUOTES); ?></td>
+                                    <td data-label="Status"><span class="badge <?= $statuses[$row["status"]] ?? "badge-pending"; ?>"><?= htmlspecialchars($row["status"], ENT_QUOTES); ?></span></td>
+                                    <td data-label="Action" class="action"><a href="admin_view.php?id=<?= (int) $row["id"]; ?>" class="btn btn-sm">View</a></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

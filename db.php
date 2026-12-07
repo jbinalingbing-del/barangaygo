@@ -103,6 +103,8 @@ function ensure_barangaygo_database_ready($conn) {
             `id_back` VARCHAR(255) DEFAULT NULL,
             `selfie` VARCHAR(255) DEFAULT NULL,
             `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
+            `payment_amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `payment_status` VARCHAR(30) NOT NULL DEFAULT 'Unpaid',
             `remarks` TEXT DEFAULT NULL,
             `document_file` VARCHAR(255) DEFAULT NULL,
             `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -131,6 +133,8 @@ function ensure_barangaygo_database_ready($conn) {
             'id_back'            => "VARCHAR(255) DEFAULT NULL",
             'selfie'             => "VARCHAR(255) DEFAULT NULL",
             'status'             => "VARCHAR(50) NOT NULL DEFAULT 'Pending'",
+            'payment_amount'     => "DECIMAL(10,2) NOT NULL DEFAULT 0.00",
+            'payment_status'     => "VARCHAR(30) NOT NULL DEFAULT 'Unpaid'",
             'remarks'            => "TEXT DEFAULT NULL",
             'document_file'      => "VARCHAR(255) DEFAULT NULL",
             'created_at'         => "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP",
@@ -262,6 +266,25 @@ function ensure_barangaygo_database_ready($conn) {
             `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     }
+
+    // 5. TABLE: payment_settings (QR Code & Document Fees)
+    if (!in_array('payment_settings', $tables)) {
+        @mysqli_query($conn, "CREATE TABLE IF NOT EXISTS `payment_settings` (
+            `id` INT PRIMARY KEY DEFAULT 1,
+            `qr_image` VARCHAR(255) DEFAULT NULL,
+            `payment_method` VARCHAR(100) NOT NULL DEFAULT 'GCash / Maya / QR Ph',
+            `account_name` VARCHAR(150) NOT NULL DEFAULT 'Barangay Treasurer',
+            `account_number` VARCHAR(100) NOT NULL DEFAULT '',
+            `instructions` TEXT NULL,
+            `fee_barangay_clearance` DECIMAL(10,2) NOT NULL DEFAULT 50.00,
+            `fee_certificate_of_residency` DECIMAL(10,2) NOT NULL DEFAULT 50.00,
+            `fee_certificate_of_indigency` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `fee_business_clearance` DECIMAL(10,2) NOT NULL DEFAULT 200.00,
+            `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+    @mysqli_query($conn, "INSERT IGNORE INTO `payment_settings` (`id`, `instructions`)
+        VALUES (1, 'Scan the QR code using GCash, Maya, or any QR Ph banking app to pay the document fee.')");
 }
 
 // Patakbuhin ang auto-repair tuwing may koneksyon

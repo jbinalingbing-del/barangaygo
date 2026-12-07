@@ -79,6 +79,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_FILES["document_file"])) {
     if ($doc_error !== "") $error = $doc_error;
 }
 
+// Payment status update (POST)
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_payment"])) {
+    $new_pay = $_POST["action_payment"];
+    if (in_array($new_pay, ["Paid", "Unpaid"], true)) {
+        try {
+            if ($pdo) {
+                $pdo->prepare("UPDATE requests SET payment_status = ? WHERE request_id = ?")
+                    ->execute([$new_pay, $request_id]);
+            } elseif ($conn) {
+                $sp = mysqli_prepare($conn, "UPDATE requests SET payment_status = ? WHERE request_id = ?");
+                mysqli_stmt_bind_param($sp, "si", $new_pay, $request_id);
+                mysqli_stmt_execute($sp);
+            }
+            $message = "Payment status updated to '$new_pay'.";
+        } catch (Exception $e) {
+            $error = "Error: " . $e->getMessage();
+        }
+    }
+}
+
 // Status updates (POST)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
     $new_status = $_POST["action_status"];
@@ -298,6 +318,7 @@ try {
             <a href="admin_residents.php">Residents</a>
             <a href="admin_history.php">All Requests</a>
             <a href="admin_requests.php?service=<?= urlencode($req['service']); ?>">Requests List</a>
+            <a href="admin_payment.php">Payment QR</a>
             <a href="admin_logout.php">Logout</a>
         </div>
     </nav>
@@ -349,6 +370,31 @@ try {
                         <div class="view-row"><span>Business Address:</span> <span><?= htmlspecialchars($req["business_address"] ?? "N/A", ENT_QUOTES); ?></span></div>
                     <?php endif; ?>
                     <div class="view-row"><span>ID Type Used:</span> <span><?= htmlspecialchars($req["id_type"] ?: "N/A", ENT_QUOTES); ?></span></div>
+                    <?php
+                        $pay_amt = (float)($req["payment_amount"] ?? 0);
+                        $pay_st  = $req["payment_status"] ?? ($pay_amt <= 0 ? "Free" : "Unpaid");
+                        $pay_bg  = $pay_st === "Paid" ? "#dcfce7; color:#166534;" : ($pay_st === "Free" ? "#e0f2fe; color:#0369a1;" : "#fef3c7; color:#92400e;");
+                    ?>
+                    <div class="view-row" style="align-items: center;">
+                        <span>Payment:</span>
+                        <span>
+                            <?php if ($pay_amt > 0): ?>
+                                <strong>&#8369;<?= number_format($pay_amt, 2); ?></strong> &nbsp;
+                            <?php endif; ?>
+                            <span style="display:inline-block; padding:2px 10px; border-radius:999px; font-size:0.74rem; font-weight:700; background:<?= $pay_bg; ?>">
+                                <?= htmlspecialchars($pay_st, ENT_QUOTES); ?>
+                            </span>
+                            <?php if ($pay_amt > 0): ?>
+                                <form method="POST" action="" style="display:inline; margin-left:6px;">
+                                    <?php if ($pay_st !== "Paid"): ?>
+                                        <button type="submit" name="action_payment" value="Paid" class="btn btn-ok" style="height:26px; padding:0 10px; font-size:0.72rem; font-weight:700;">Mark Paid</button>
+                                    <?php else: ?>
+                                        <button type="submit" name="action_payment" value="Unpaid" class="btn" style="height:26px; padding:0 10px; font-size:0.72rem; background:#64748b; border-color:#64748b;">Mark Unpaid</button>
+                                    <?php endif; ?>
+                                </form>
+                            <?php endif; ?>
+                        </span>
+                    </div>
                     <?php if (!empty($req["remarks"])): ?>
                         <div class="view-row"><span>Admin Remarks:</span> <span style="color: var(--warn);"><?= htmlspecialchars($req["remarks"], ENT_QUOTES); ?></span></div>
                     <?php endif; ?>

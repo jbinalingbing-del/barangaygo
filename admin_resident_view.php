@@ -338,6 +338,7 @@ $initials = strtoupper(
             <a href="admin_dashboard.php">Dashboard</a>
             <a href="admin_residents.php" class="active">Residents</a>
             <a href="admin_history.php">All Requests</a>
+            <a href="admin_payment.php">Payment QR</a>
             <a href="admin_logout.php">Logout</a>
         </div>
     </nav>
