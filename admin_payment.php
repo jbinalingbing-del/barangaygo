@@ -534,8 +534,11 @@ foreach ($all_tx as $row) {
                                             </span>
                                         </td>
                                         <td data-label="Receipt">
-                                            <?php if (!empty($tr["payment_receipt"])): ?>
-                                                <a href="uploads/<?= htmlspecialchars($tr["payment_receipt"], ENT_QUOTES); ?>" target="_blank" style="font-size: 0.78rem; font-weight: 700;">View</a>
+                                            <?php if (!empty($tr["payment_receipt"]) && file_exists(__DIR__ . "/uploads/" . $tr["payment_receipt"])): ?>
+                                                <a href="uploads/<?= htmlspecialchars($tr["payment_receipt"], ENT_QUOTES); ?>" target="_blank" title="Click to view full receipt" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                                                    <img src="uploads/<?= htmlspecialchars($tr["payment_receipt"], ENT_QUOTES); ?>" alt="Receipt" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;">
+                                                    <span style="font-size: 0.74rem; font-weight: 700;">View</span>
+                                                </a>
                                             <?php else: ?>
                                                 <span style="color: #94a3b8;">&mdash;</span>
                                             <?php endif; ?>

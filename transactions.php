@@ -377,13 +377,16 @@ foreach ($all_rows as $item) {
                                             <?= htmlspecialchars($tx["status"], ENT_QUOTES); ?>
                                         </span>
                                     </td>
-                                    <td data-label="Receipt" style="text-align: right; white-space: nowrap;">
-                                        <?php if (!empty($tx["payment_receipt"])): ?>
+                                    <td data-label="Receipt" style="text-align: right;">
+                                        <?php if (!empty($tx["payment_receipt"]) && file_exists(__DIR__ . "/uploads/" . $tx["payment_receipt"])): ?>
                                             <a href="uploads/<?= htmlspecialchars($tx["payment_receipt"], ENT_QUOTES); ?>"
                                                target="_blank"
-                                               class="btn"
-                                               style="padding: 5px 12px; font-size: 0.76rem; text-decoration: none; background: #1e293b; border-color: #1e293b;">
-                                                View Receipt
+                                               title="Click to enlarge receipt"
+                                               style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none;">
+                                                <img src="uploads/<?= htmlspecialchars($tx["payment_receipt"], ENT_QUOTES); ?>"
+                                                     alt="Payment Receipt"
+                                                     style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+                                                <span style="font-size: 0.7rem; color: var(--focus, #7c3aed); font-weight: 700;">View Full</span>
                                             </a>
                                         <?php else: ?>
                                             <span style="color: #94a3b8; font-size: 0.8rem;">&mdash;</span>
