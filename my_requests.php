@@ -447,7 +447,12 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                             ?>
                             <div class="tl-info-item">
                                 <small>Payment</small>
-                                <span><?= $r_amt > 0 ? "&#8369;" . number_format($r_amt, 2) . " (" . htmlspecialchars($r_pst, ENT_QUOTES) . ")" : "FREE"; ?></span>
+                                <span>
+                                    <?= $r_amt > 0 ? "&#8369;" . number_format($r_amt, 2) . " (" . htmlspecialchars($r_pst, ENT_QUOTES) . ")" : "FREE"; ?>
+                                    <?php if (!empty($r["payment_receipt"])): ?>
+                                        · <a href="uploads/<?= htmlspecialchars($r["payment_receipt"], ENT_QUOTES); ?>" target="_blank" style="font-weight:700;">View Receipt</a>
+                                    <?php endif; ?>
+                                </span>
                             </div>
                         </div>
 

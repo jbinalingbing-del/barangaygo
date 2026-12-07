@@ -74,8 +74,18 @@ function get_qr_image_url(array $settings): string {
 }
 
 /**
- * Ipakita ang QR Payment section sa loob ng request form.
- * Scan QR lang (walang upload ng receipt).
+ * I-upload ang payment receipt screenshot kung may bayad ang serbisyo.
+ * Nagbabalik ng [bool $ok, string $filename_or_error].
+ */
+function save_payment_receipt_if_needed(float $service_fee): array {
+    if ($service_fee <= 0) {
+        return [true, ""];
+    }
+    return save_upload("payment_receipt", "Payment Receipt", true);
+}
+
+/**
+ * Ipakita ang QR Payment section at Receipt upload sa loob ng request form.
  */
 function render_request_qr_box(array $settings, string $service_key, string $service_name): void {
     $fee          = get_service_fee($settings, $service_key);
@@ -160,6 +170,34 @@ function render_request_qr_box(array $settings, string $service_key, string $ser
                     <?= nl2br(htmlspecialchars($instructions, ENT_QUOTES)); ?>
                 </p>
             <?php endif; ?>
+
+            <div class="field" style="text-align: left; margin: 16px 0 4px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
+                <label for="payment_receipt" style="font-weight: 700; color: #0f172a;">Upload Payment Receipt / Screenshot</label>
+                <input type="file" id="payment_receipt" name="payment_receipt" accept="image/jpeg,image/png,image/webp" required>
+                <span class="field-error" id="err-payment_receipt"></span>
+                <p class="hint">Upload a screenshot of your GCash / bank payment receipt as proof (JPG, PNG or WebP, up to 5 MB).</p>
+                <img id="receiptPreview" src="" alt="Receipt Preview" style="display: none; max-width: 180px; margin-top: 8px; border-radius: 8px; border: 1px solid #cbd5e1;">
+            </div>
+            <script>
+            (function () {
+                var rInput = document.getElementById('payment_receipt');
+                var rImg   = document.getElementById('receiptPreview');
+                if (rInput && rImg) {
+                    rInput.addEventListener('change', function () {
+                        if (this.files && this.files[0]) {
+                            var reader = new FileReader();
+                            reader.onload = function (ev) {
+                                rImg.src = ev.target.result;
+                                rImg.style.display = 'block';
+                            };
+                            reader.readAsDataURL(this.files[0]);
+                        } else {
+                            rImg.style.display = 'none';
+                        }
+                    });
+                }
+            })();
+            </script>
         <?php endif; ?>
     </div>
     <?php

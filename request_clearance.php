@@ -15,7 +15,7 @@ $service_name = "Barangay Clearance";
 
 $pay_settings   = get_payment_settings($pdo ?? null, $conn ?? null);
 $service_fee    = get_service_fee($pay_settings, $service_key);
-$payment_status = ($service_fee <= 0) ? "Free" : "Unpaid";
+$payment_status = ($service_fee <= 0) ? "Free" : "For Verification";
 
 $purposes = ["Employment", "School / Scholarship", "Business", "Travel / Passport", "Medical Assistance", "Loan", "Other"];
 $id_types = ["School ID", "National ID (PhilSys)", "Driver's License", "UMID"];
@@ -42,9 +42,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } elseif (!isset($conn)) {
         $error = "No database connection available.";
     } else {
-        [$ok1, $front]  = save_upload("id_front", "ID (Front)", true);
-        [$ok2, $back]   = save_upload("id_back",  "ID (Back)", true);
-        [$ok3, $selfie] = save_upload("selfie",   "Selfie holding ID", true);
+        [$ok1, $front]   = save_upload("id_front", "ID (Front)", true);
+        [$ok2, $back]    = save_upload("id_back",  "ID (Back)", true);
+        [$ok3, $selfie]  = save_upload("selfie",   "Selfie holding ID", true);
+        [$ok4, $receipt] = save_payment_receipt_if_needed($service_fee);
 
         if (!$ok1) {
             $error = $front;
@@ -52,14 +53,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $error = $back;
         } elseif (!$ok3) {
             $error = $selfie;
+        } elseif (!$ok4) {
+            $error = $receipt;
         } else {
             $final_purpose = ($purpose == "Other") ? "Other: " . $purpose_other : $purpose;
             $resident_id   = $_SESSION["resident_id"];
 
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, purpose, id_type, id_front, id_back, selfie, payment_amount, payment_status, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
+                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, purpose, id_type, id_front, id_back, selfie, payment_amount, payment_status, payment_receipt, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, "issssssds", $resident_id, $service_key, $final_purpose, $id_type, $front, $back, $selfie, $service_fee, $payment_status);
+                    mysqli_stmt_bind_param($stmt, "issssssdss", $resident_id, $service_key, $final_purpose, $id_type, $front, $back, $selfie, $service_fee, $payment_status, $receipt);
                     if (mysqli_stmt_execute($stmt)) {
                         header("Location: request_submitted.php");
                         exit();
@@ -230,8 +233,9 @@ otherInput.addEventListener("input", function() {
 });
 
 // File inputs (change + blur)
-["id_front", "id_back", "selfie"].forEach(function(id) {
+["id_front", "id_back", "selfie", "payment_receipt"].forEach(function(id) {
     var el = document.getElementById(id);
+    if (!el) return;
     function checkFile() {
         if (!el.files || el.files.length === 0) {
             markError(el, "err-" + id, "Please select a file to upload.");
@@ -283,6 +287,11 @@ document.getElementById("serviceForm").addEventListener("submit", function(e) {
     var selfie = document.getElementById("selfie");
     if (!selfie.files || selfie.files.length === 0) {
         markError(selfie, "err-selfie", "Please upload a selfie holding your ID.");
+        valid = false;
+    }
+    var payReceipt = document.getElementById("payment_receipt");
+    if (payReceipt && (!payReceipt.files || payReceipt.files.length === 0)) {
+        markError(payReceipt, "err-payment_receipt", "Please upload your payment receipt screenshot.");
         valid = false;
     }
     if (!agree.checked) {

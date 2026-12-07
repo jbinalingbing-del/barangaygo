@@ -401,9 +401,9 @@ try {
                 </div>
             </div>
 
-            <!-- Uploaded ID and Selfie -->
+            <!-- Uploaded ID, Selfie, and Payment Receipt -->
             <div class="view-panel" style="margin-top: 18px;">
-                <h2>Uploaded Verification Documents (ID &amp; Selfie)</h2>
+                <h2>Uploaded Verification Documents (ID, Selfie &amp; Payment Receipt)</h2>
                 <div class="id-gallery">
                     <?php if (!empty($req["id_front"])): ?>
                         <div class="id-item">
@@ -429,6 +429,15 @@ try {
                                 <img src="uploads/<?= htmlspecialchars($req["selfie"], ENT_QUOTES); ?>" alt="Selfie">
                             </a>
                             <small>Selfie holding ID</small>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($req["payment_receipt"])): ?>
+                        <div class="id-item">
+                            <a href="uploads/<?= htmlspecialchars($req["payment_receipt"], ENT_QUOTES); ?>" target="_blank">
+                                <img src="uploads/<?= htmlspecialchars($req["payment_receipt"], ENT_QUOTES); ?>" alt="Payment Receipt">
+                            </a>
+                            <small>Payment Receipt (Proof)</small>
                         </div>
                     <?php endif; ?>
                 </div>
