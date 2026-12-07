@@ -1,6 +1,8 @@
 <?php
 session_start();
 include "db.php";
+require_once __DIR__ . "/functions.php";
+require_once __DIR__ . "/payment_helper.php";
 
 // Resident auth check
 if (!isset($_SESSION["resident_id"])) {
@@ -8,7 +10,56 @@ if (!isset($_SESSION["resident_id"])) {
     exit();
 }
 
-$resident_id = (int)$_SESSION["resident_id"];
+$resident_id  = (int)$_SESSION["resident_id"];
+$pay_settings = get_payment_settings($pdo ?? null, $conn ?? null);
+$error        = "";
+
+// Pag-upload ng Payment Receipt pagkatapos ma-approve ng Admin (POST)
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["pay_request_id"])) {
+    $pay_req_id = (int)$_POST["pay_request_id"];
+    if ($pay_req_id > 0) {
+        try {
+            $req_row = null;
+            if ($pdo) {
+                $q = $pdo->prepare("SELECT request_id, status, payment_amount FROM requests WHERE request_id = ? AND resident_id = ?");
+                $q->execute([$pay_req_id, $resident_id]);
+                $req_row = $q->fetch(PDO::FETCH_ASSOC);
+            } elseif ($conn) {
+                $q = mysqli_prepare($conn, "SELECT request_id, status, payment_amount FROM requests WHERE request_id = ? AND resident_id = ?");
+                mysqli_stmt_bind_param($q, "ii", $pay_req_id, $resident_id);
+                mysqli_stmt_execute($q);
+                $qr = mysqli_stmt_get_result($q);
+                $req_row = mysqli_fetch_assoc($qr);
+            }
+
+            if (!$req_row) {
+                $error = "Request not found.";
+            } elseif (!in_array($req_row["status"], ["Approved", "Ready"], true)) {
+                $error = "Payment is only allowed once your request has been approved by the barangay.";
+            } elseif ((float)($req_row["payment_amount"] ?? 0) <= 0) {
+                $error = "No payment is required for this request.";
+            } else {
+                [$ok_up, $receipt_file] = save_upload("payment_receipt", "Payment Receipt", true);
+                if (!$ok_up) {
+                    $error = $receipt_file;
+                } else {
+                    if ($pdo) {
+                        $u = $pdo->prepare("UPDATE requests SET payment_receipt = ?, payment_status = 'For Verification', payment_date = NOW() WHERE request_id = ? AND resident_id = ?");
+                        $u->execute([$receipt_file, $pay_req_id, $resident_id]);
+                    } elseif ($conn) {
+                        $u = mysqli_prepare($conn, "UPDATE requests SET payment_receipt = ?, payment_status = 'For Verification', payment_date = NOW() WHERE request_id = ? AND resident_id = ?");
+                        mysqli_stmt_bind_param($u, "sii", $receipt_file, $pay_req_id, $resident_id);
+                        mysqli_stmt_execute($u);
+                    }
+                    header("Location: my_requests.php?msg=paid&req_id=" . $pay_req_id);
+                    exit();
+                }
+            }
+        } catch (Exception $e) {
+            $error = "Unable to submit payment receipt: " . $e->getMessage();
+        }
+    }
+}
 
 $services_map = [
     "barangay_clearance"       => "Barangay Clearance",
@@ -26,15 +77,14 @@ $badge_map = [
 ];
 
 $status_desc = [
-    "Pending"  => "Your request has been received and is being reviewed by the barangay.",
-    "Approved" => "Your request has been approved. The document is being prepared.",
+    "Pending"  => "Your request has been received and is being reviewed by the barangay. No payment is required yet.",
+    "Approved" => "Your request has been approved! Please complete the QR payment below (if applicable) so the barangay can finalize your document.",
     "Ready"    => "Your document is ready! You can now download and print it or claim it at the barangay hall.",
     "Released" => "Your document has been released. Request process completed.",
     "Rejected" => "Your request has been declined. Please see the remarks below.",
 ];
 
 $my_requests = [];
-$error = "";
 
 try {
     if ($pdo) {
@@ -326,6 +376,10 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                 <div class="message" style="background:#ecfdf5; border-color:#10b981; color:#065f46; margin-bottom:20px;">
                     ✅ Your request (Request #<?= (int)($_GET["req_id"] ?? 0); ?>) has been successfully updated!
                 </div>
+            <?php elseif (isset($_GET["msg"]) && $_GET["msg"] === "paid"): ?>
+                <div class="message" style="background:#ecfdf5; border-color:#10b981; color:#065f46; margin-bottom:20px;">
+                    ✅ Payment receipt for Request #<?= (int)($_GET["req_id"] ?? 0); ?> has been submitted! Please wait for admin verification.
+                </div>
             <?php elseif (isset($_GET["msg"]) && $_GET["msg"] === "deleted"): ?>
                 <div class="message" style="background:#fef2f2; border-color:#ef4444; color:#991b1b; margin-bottom:20px;">
                     🗑️ Your request (Request #<?= (int)($_GET["req_id"] ?? 0); ?>) has been successfully cancelled and removed.
@@ -448,9 +502,17 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                             <div class="tl-info-item">
                                 <small>Payment</small>
                                 <span>
-                                    <?= $r_amt > 0 ? "&#8369;" . number_format($r_amt, 2) . " (" . htmlspecialchars($r_pst, ENT_QUOTES) . ")" : "FREE"; ?>
-                                    <?php if (!empty($r["payment_receipt"])): ?>
-                                        · <a href="uploads/<?= htmlspecialchars($r["payment_receipt"], ENT_QUOTES); ?>" target="_blank" style="font-weight:700;">View Receipt</a>
+                                    <?php if ($r_amt <= 0): ?>
+                                        FREE
+                                    <?php elseif ($st === "Pending" && empty($r["payment_receipt"]) && $r_pst !== "Paid"): ?>
+                                        &#8369;<?= number_format($r_amt, 2); ?> (Pay after approval)
+                                    <?php elseif ($st === "Rejected" && empty($r["payment_receipt"]) && $r_pst !== "Paid"): ?>
+                                        &#8369;<?= number_format($r_amt, 2); ?> (Not charged)
+                                    <?php else: ?>
+                                        &#8369;<?= number_format($r_amt, 2); ?> (<?= htmlspecialchars($r_pst, ENT_QUOTES); ?>)
+                                        <?php if (!empty($r["payment_receipt"])): ?>
+                                            · <a href="uploads/<?= htmlspecialchars($r["payment_receipt"], ENT_QUOTES); ?>" target="_blank" style="font-weight:700;">View Receipt</a>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </span>
                             </div>
@@ -460,6 +522,10 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                         <p class="tl-status-msg">
                             <?= htmlspecialchars($status_desc[$st] ?? "", ENT_QUOTES); ?>
                         </p>
+
+                        <?php if (($st === "Approved" || $st === "Ready") && $r_amt > 0 && empty($r["payment_receipt"]) && $r_pst !== "Paid"): ?>
+                            <?php render_approved_qr_payment_box($pay_settings, (int)$r["request_id"], $r_amt, $s_name); ?>
+                        <?php endif; ?>
 
                         <!-- Remarks from barangay -->
                         <?php if (!empty($r["remarks"])): ?>

@@ -124,6 +124,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
                 $res_id = (int)$_POST["resident_id"];
                 $svc    = $_POST["service_name"] ?? "Document";
                 $notif_msg = "Your request for $svc has been marked as '$new_status'.";
+                if ($new_status === "Approved") {
+                    $chk_p = $pdo->prepare("SELECT payment_amount, payment_status, payment_receipt FROM requests WHERE request_id = ?");
+                    $chk_p->execute([$request_id]);
+                    $p_info = $chk_p->fetch(PDO::FETCH_ASSOC);
+                    if ($p_info && (float)$p_info["payment_amount"] > 0 && $p_info["payment_status"] !== "Paid" && empty($p_info["payment_receipt"])) {
+                        $notif_msg .= " You may now pay the fee via GCash QR and upload your receipt in My Requests.";
+                    }
+                }
                 if ($remarks !== "") $notif_msg .= " Remarks: $remarks";
 
                 $n_stmt = $pdo->prepare("INSERT INTO notifications (resident_id, request_id, message) VALUES (?, ?, ?)");
@@ -136,6 +144,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
                 $res_id = (int)$_POST["resident_id"];
                 $svc    = $_POST["service_name"] ?? "Document";
                 $notif_msg = "Your request for $svc has been marked as '$new_status'.";
+                if ($new_status === "Approved") {
+                    $chk_q = mysqli_prepare($conn, "SELECT payment_amount, payment_status, payment_receipt FROM requests WHERE request_id = ?");
+                    mysqli_stmt_bind_param($chk_q, "i", $request_id);
+                    mysqli_stmt_execute($chk_q);
+                    $p_info = mysqli_fetch_assoc(mysqli_stmt_get_result($chk_q));
+                    if ($p_info && (float)$p_info["payment_amount"] > 0 && $p_info["payment_status"] !== "Paid" && empty($p_info["payment_receipt"])) {
+                        $notif_msg .= " You may now pay the fee via GCash QR and upload your receipt in My Requests.";
+                    }
+                }
                 if ($remarks !== "") $notif_msg .= " Remarks: $remarks";
 
                 $n_stmt = mysqli_prepare($conn, "INSERT INTO notifications (resident_id, request_id, message) VALUES (?, ?, ?)");
@@ -382,6 +399,13 @@ try {
                     <?php
                         $pay_amt = (float)($req["payment_amount"] ?? 0);
                         $pay_st  = $req["payment_status"] ?? ($pay_amt <= 0 ? "Free" : "Unpaid");
+                        if ($pay_amt > 0 && $pay_st === "Unpaid" && $req["status"] === "Pending") {
+                            $pay_label = "Pay after approval";
+                        } elseif ($pay_amt > 0 && $pay_st === "Unpaid" && $req["status"] === "Rejected" && empty($req["payment_receipt"])) {
+                            $pay_label = "Not Charged (Rejected)";
+                        } else {
+                            $pay_label = $pay_st;
+                        }
                         $pay_bg  = $pay_st === "Paid" ? "#dcfce7; color:#166534;" : ($pay_st === "Free" ? "#e0f2fe; color:#0369a1;" : "#fef3c7; color:#92400e;");
                     ?>
                     <div class="view-row" style="align-items: center;">
@@ -391,7 +415,7 @@ try {
                                 <strong>&#8369;<?= number_format($pay_amt, 2); ?></strong> &nbsp;
                             <?php endif; ?>
                             <span style="display:inline-block; padding:2px 10px; border-radius:999px; font-size:0.74rem; font-weight:700; background:<?= $pay_bg; ?>">
-                                <?= htmlspecialchars($pay_st, ENT_QUOTES); ?>
+                                <?= htmlspecialchars($pay_label, ENT_QUOTES); ?>
                             </span>
                             <?php if ($pay_amt > 0): ?>
                                 <form method="POST" action="" style="display:inline; margin-left:6px;">

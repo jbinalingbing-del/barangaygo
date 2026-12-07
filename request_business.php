@@ -15,7 +15,7 @@ $service_name = "Barangay Business Clearance";
 
 $pay_settings   = get_payment_settings($pdo ?? null, $conn ?? null);
 $service_fee    = get_service_fee($pay_settings, $service_key);
-$payment_status = ($service_fee <= 0) ? "Free" : "For Verification";
+$payment_status = ($service_fee <= 0) ? "Free" : "Unpaid";
 
 $business_types = ["Sari-sari Store", "Food / Eatery", "Retail / Trading", "Services (salon, repair, at iba pa)", "Online Business", "Other"];
 $purposes       = ["New Business Permit", "Renewal of Business Permit", "Change of Business Name / Location", "Closure of Business", "Other"];
@@ -59,10 +59,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } elseif (!isset($conn)) {
         $error = "No database connection available.";
     } else {
-        [$ok1, $front]   = save_upload("id_front", "ID (Front)", true);
-        [$ok2, $back]    = save_upload("id_back",  "ID (Back)", true);
-        [$ok3, $selfie]  = save_upload("selfie",   "Selfie holding ID", true);
-        [$ok4, $receipt] = save_payment_receipt_if_needed($service_fee);
+        [$ok1, $front]  = save_upload("id_front", "ID (Front)", true);
+        [$ok2, $back]   = save_upload("id_back",  "ID (Back)", true);
+        [$ok3, $selfie] = save_upload("selfie",   "Selfie holding ID", true);
 
         if (!$ok1) {
             $error = $front;
@@ -70,18 +69,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $error = $back;
         } elseif (!$ok3) {
             $error = $selfie;
-        } elseif (!$ok4) {
-            $error = $receipt;
         } else {
             $final_type    = ($business_type == "Other") ? "Other: " . $business_type_other : $business_type;
             $final_purpose = ($purpose == "Other") ? "Other: " . $purpose_other : $purpose;
             $resident_id   = $_SESSION["resident_id"];
-            $payment_date  = ($service_fee > 0) ? date("Y-m-d H:i:s") : null;
 
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, business_name, business_address, business_type, purpose, id_type, id_front, id_back, selfie, payment_amount, payment_status, payment_receipt, payment_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
+                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, business_name, business_address, business_type, purpose, id_type, id_front, id_back, selfie, payment_amount, payment_status, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, "isssssssssdsss", $resident_id, $service_key, $business_name, $business_address, $final_type, $final_purpose, $id_type, $front, $back, $selfie, $service_fee, $payment_status, $receipt, $payment_date);
+                    mysqli_stmt_bind_param($stmt, "isssssssssds", $resident_id, $service_key, $business_name, $business_address, $final_type, $final_purpose, $id_type, $front, $back, $selfie, $service_fee, $payment_status);
                     if (mysqli_stmt_execute($stmt)) {
                         header("Location: request_submitted.php");
                         exit();
@@ -209,7 +205,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <p class="hint">Ensure your face and ID are clearly visible.</p>
                     </div>
 
-                    <?php render_request_qr_box($pay_settings, $service_key, $service_name); ?>
+                    <?php render_fee_notice_box($pay_settings, $service_key, $service_name); ?>
 
                     <label class="check" id="agree_wrap">
                         <input type="checkbox" id="agree" name="agree" value="1" required>
@@ -288,9 +284,8 @@ function markOk(el, errId) {
 });
 
 // File inputs (change + blur)
-["id_front", "id_back", "selfie", "payment_receipt"].forEach(function(id) {
+["id_front", "id_back", "selfie"].forEach(function(id) {
     var el = document.getElementById(id);
-    if (!el) return;
     function checkFile() {
         if (!el.files || el.files.length === 0) {
             markError(el, "err-" + id, "Please select a file to upload.");
@@ -371,12 +366,6 @@ document.getElementById("serviceForm").addEventListener("submit", function(e) {
     var selfie = document.getElementById("selfie");
     if (!selfie.files || selfie.files.length === 0) {
         markError(selfie, "err-selfie", "Please upload a selfie holding your ID.");
-        valid = false;
-    }
-
-    var payReceipt = document.getElementById("payment_receipt");
-    if (payReceipt && (!payReceipt.files || payReceipt.files.length === 0)) {
-        markError(payReceipt, "err-payment_receipt", "Please upload your payment receipt screenshot.");
         valid = false;
     }
 
