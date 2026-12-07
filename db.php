@@ -272,8 +272,8 @@ function ensure_barangaygo_database_ready($conn) {
         @mysqli_query($conn, "CREATE TABLE IF NOT EXISTS `payment_settings` (
             `id` INT PRIMARY KEY DEFAULT 1,
             `qr_image` VARCHAR(255) DEFAULT NULL,
-            `payment_method` VARCHAR(100) NOT NULL DEFAULT 'GCash / Maya / QR Ph',
-            `account_name` VARCHAR(150) NOT NULL DEFAULT 'Barangay Treasurer',
+            `payment_method` VARCHAR(100) NOT NULL DEFAULT 'GCash (InstaPay QR)',
+            `account_name` VARCHAR(150) NOT NULL DEFAULT 'BarangayGo GCash',
             `account_number` VARCHAR(100) NOT NULL DEFAULT '',
             `instructions` TEXT NULL,
             `fee_barangay_clearance` DECIMAL(10,2) NOT NULL DEFAULT 50.00,

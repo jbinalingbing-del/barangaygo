@@ -90,7 +90,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
-$has_qr = (!empty($settings["qr_image"]) && file_exists(__DIR__ . "/uploads/" . $settings["qr_image"]));
+$qr_url        = get_qr_image_url($settings);
+$has_qr        = ($qr_url !== "");
+$has_custom_qr = (!empty($settings["qr_image"]) && file_exists(__DIR__ . "/uploads/" . $settings["qr_image"]));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -232,7 +234,10 @@ $has_qr = (!empty($settings["qr_image"]) && file_exists(__DIR__ . "/uploads/" . 
 
                         <div class="qr-preview-box">
                             <?php if ($has_qr): ?>
-                                <img src="uploads/<?= htmlspecialchars($settings["qr_image"], ENT_QUOTES); ?>" alt="Current Payment QR" id="qrPreviewImg">
+                                <img src="<?= htmlspecialchars($qr_url, ENT_QUOTES); ?>" alt="Current Payment QR" id="qrPreviewImg">
+                                <?php if (!$has_custom_qr): ?>
+                                    <div style="font-size: 0.72rem; color: #64748b; margin-top: 8px;">Default GCash QR active</div>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <img src="" alt="QR Preview" id="qrPreviewImg" style="display: none;">
                                 <div id="qrEmptyState" style="padding: 28px 10px; color: #64748b; font-size: 0.84rem;">
@@ -247,10 +252,10 @@ $has_qr = (!empty($settings["qr_image"]) && file_exists(__DIR__ . "/uploads/" . 
                             <p class="hint" style="margin-top: 4px;">JPG, PNG, or WebP · up to 5 MB.</p>
                         </div>
 
-                        <?php if ($has_qr): ?>
+                        <?php if ($has_custom_qr): ?>
                             <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #b91c1c; cursor: pointer; margin-top: 8px;">
                                 <input type="checkbox" name="remove_qr" value="1">
-                                Remove current QR image
+                                Revert to default GCash QR image
                             </label>
                         <?php endif; ?>
                     </div>

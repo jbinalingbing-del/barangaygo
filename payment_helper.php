@@ -10,10 +10,10 @@ function get_payment_settings($pdo = null, $conn = null): array {
     $defaults = [
         "id"                           => 1,
         "qr_image"                     => "",
-        "payment_method"               => "GCash / Maya / QR Ph",
-        "account_name"                 => "Barangay Treasurer",
+        "payment_method"               => "GCash (InstaPay QR)",
+        "account_name"                 => "BarangayGo GCash",
         "account_number"               => "",
-        "instructions"                 => "Scan the QR code using GCash, Maya, or any QR Ph banking app to pay the document fee.",
+        "instructions"                 => "Scan the GCash QR code using your GCash, Maya, or any QR Ph banking app to pay the document fee.",
         "fee_barangay_clearance"       => 50.00,
         "fee_certificate_of_residency" => 50.00,
         "fee_certificate_of_indigency" => 0.00,
@@ -60,15 +60,29 @@ function get_service_fee(array $settings, string $service_key): float {
 }
 
 /**
+ * Kunin ang relative URL ng active QR code image (custom upload o default assets/gcash-qr.jpg).
+ */
+function get_qr_image_url(array $settings): string {
+    $qr_file = trim((string)($settings["qr_image"] ?? ""));
+    if ($qr_file !== "" && file_exists(__DIR__ . "/uploads/" . $qr_file)) {
+        return "uploads/" . $qr_file;
+    }
+    if (file_exists(__DIR__ . "/assets/gcash-qr.jpg")) {
+        return "assets/gcash-qr.jpg";
+    }
+    return "";
+}
+
+/**
  * Ipakita ang QR Payment section sa loob ng request form.
  * Scan QR lang (walang upload ng receipt).
  */
 function render_request_qr_box(array $settings, string $service_key, string $service_name): void {
     $fee          = get_service_fee($settings, $service_key);
-    $qr_file      = trim((string)($settings["qr_image"] ?? ""));
-    $has_qr       = ($qr_file !== "" && file_exists(__DIR__ . "/uploads/" . $qr_file));
-    $method       = trim((string)($settings["payment_method"] ?? "GCash / Maya / QR Ph"));
-    $acct_name    = trim((string)($settings["account_name"] ?? "Barangay Treasurer"));
+    $qr_url       = get_qr_image_url($settings);
+    $has_qr       = ($qr_url !== "");
+    $method       = trim((string)($settings["payment_method"] ?? "GCash (InstaPay QR)"));
+    $acct_name    = trim((string)($settings["account_name"] ?? ""));
     $acct_num     = trim((string)($settings["account_number"] ?? ""));
     $instructions = trim((string)($settings["instructions"] ?? ""));
     ?>
@@ -115,10 +129,10 @@ function render_request_qr_box(array $settings, string $service_key, string $ser
 
             <?php if ($has_qr): ?>
                 <div style="margin: 10px auto 12px;">
-                    <a href="uploads/<?= htmlspecialchars($qr_file, ENT_QUOTES); ?>" target="_blank" title="Click to enlarge QR Code" style="display: inline-block;">
-                        <img src="uploads/<?= htmlspecialchars($qr_file, ENT_QUOTES); ?>"
-                             alt="Payment QR Code"
-                             style="width: 220px; max-width: 100%; height: auto; border-radius: 10px; border: 2px solid #cbd5e1; background: #ffffff; padding: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                    <a href="<?= htmlspecialchars($qr_url, ENT_QUOTES); ?>" target="_blank" title="Click to enlarge QR Code" style="display: inline-block;">
+                        <img src="<?= htmlspecialchars($qr_url, ENT_QUOTES); ?>"
+                             alt="GCash Payment QR Code"
+                             style="width: 240px; max-width: 100%; height: auto; border-radius: 12px; border: 2px solid #cbd5e1; background: #ffffff; padding: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
                     </a>
                     <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px;">
                         Click QR code to enlarge
