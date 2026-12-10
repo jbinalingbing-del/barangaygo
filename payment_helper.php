@@ -60,15 +60,15 @@ function get_service_fee(array $settings, string $service_key): float {
 }
 
 /**
- * Kunin ang relative URL ng active QR code image (custom upload o default assets/gcash-qr.jpg).
+ * Kunin ang relative URL ng active QR code image (custom upload o default barangaygo/gcash-qr.jpg).
  */
 function get_qr_image_url(array $settings): string {
     $qr_file = trim((string)($settings["qr_image"] ?? ""));
     if ($qr_file !== "" && file_exists(__DIR__ . "/uploads/" . $qr_file)) {
         return "uploads/" . $qr_file;
     }
-    if (file_exists(__DIR__ . "/assets/gcash-qr.jpg")) {
-        return "assets/gcash-qr.jpg";
+    if (file_exists(__DIR__ . "/barangaygo/gcash-qr.jpg")) {
+        return "barangaygo/gcash-qr.jpg";
     }
     return "";
 }
@@ -130,8 +130,9 @@ function render_approved_qr_payment_box(array $settings, int $request_id, float 
     $instructions = trim((string)($settings["instructions"] ?? ""));
     $input_id     = "payment_receipt_" . $request_id;
     $preview_id   = "receipt_preview_" . $request_id;
+    $box_id       = "qr_payment_box_" . $request_id;
     ?>
-    <div style="
+    <div id="<?= $box_id; ?>" style="
         margin-top: 14px;
         padding: 18px;
         background: #f8fafc;
@@ -188,7 +189,7 @@ function render_approved_qr_payment_box(array $settings, int $request_id, float 
             </p>
         <?php endif; ?>
 
-        <form method="POST" action="my_requests.php" enctype="multipart/form-data" style="text-align: left; padding-top: 14px; border-top: 1px solid #cbd5e1;">
+        <form method="POST" action="my_requests.php" enctype="multipart/form-data" onsubmit="submitPaymentAjax(event, <?= $request_id; ?>, '<?= $box_id; ?>')" style="text-align: left; padding-top: 14px; border-top: 1px solid #cbd5e1;">
             <input type="hidden" name="pay_request_id" value="<?= $request_id; ?>">
             <label for="<?= $input_id; ?>" style="display: block; font-size: 0.8rem; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
                 Upload Payment Receipt / Screenshot (<?= htmlspecialchars($service_name, ENT_QUOTES); ?>)
@@ -207,5 +208,47 @@ function render_approved_qr_payment_box(array $settings, int $request_id, float 
             </button>
         </form>
     </div>
+    <script>
+    if (!window.__submitPaymentAjaxDefined) {
+        window.__submitPaymentAjaxDefined = true;
+        function submitPaymentAjax(e, reqId, boxId) {
+            e.preventDefault();
+            var form = e.target;
+            var fd = new FormData(form);
+            fd.append('ajax', '1');
+            var btn = form.querySelector('button[type="submit"]');
+            var origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+
+            fetch('my_requests.php', {
+                method: 'POST',
+                body: fd
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.ok) {
+                    var box = document.getElementById(boxId);
+                    if (box) {
+                        box.innerHTML = '<div style="padding: 20px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; color: #065f46; text-align: center;">' +
+                            '<strong>✅ Payment receipt submitted successfully!</strong><br>' +
+                            '<p style="margin: 6px 0 10px; font-size: 0.82rem;">Your payment is now <strong>For Verification</strong> by the barangay.</p>' +
+                            '<a href="uploads/' + (data.receipt_file || '') + '" target="_blank" class="btn" style="display: inline-block; padding: 6px 14px; background: #10b981; color: #fff; text-decoration: none; border-radius: 6px; font-size: 0.8rem;">View Uploaded Receipt</a>' +
+                            '</div>';
+                    }
+                } else {
+                    alert('Error: ' + (data.error || 'Unable to submit receipt'));
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                }
+            })
+            .catch(function(err) {
+                alert('Error submitting payment receipt.');
+                btn.disabled = false;
+                btn.textContent = origText;
+            });
+        }
+    }
+    </script>
     <?php
 }

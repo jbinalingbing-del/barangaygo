@@ -180,7 +180,7 @@ foreach ($all_tx as $row) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment QR Settings - BarangayGo Admin</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         .pay-container {
             width: 100%;
@@ -295,7 +295,7 @@ foreach ($all_tx as $row) {
             vertical-align: middle;
         }
         .adm-tx-table tr:hover { background: #f8fafc; }
-        @media (max-width: 768px) {
+        @media (max-width: 1024px) {
             .adm-tx-table thead { display: none; }
             .adm-tx-table, .adm-tx-table tbody, .adm-tx-table tr, .adm-tx-table td {
                 display: block;
@@ -319,16 +319,7 @@ foreach ($all_tx as $row) {
 <body>
 
 <div class="frame full" style="font-family: 'Verdana', Geneva, Tahoma, sans-serif;">
-    <nav class="frame-nav">
-        <a href="admin_dashboard.php" class="brand">BarangayGo</a>
-        <div class="nav-links">
-            <a href="admin_dashboard.php">Dashboard</a>
-            <a href="admin_residents.php">Residents</a>
-            <a href="admin_history.php">All Requests</a>
-            <a href="admin_payment.php" class="active">Payment QR</a>
-            <a href="admin_logout.php">Logout</a>
-        </div>
-    </nav>
+    <?php $active_admin_nav = 'payment'; include 'admin_nav.php'; ?>
 
     <main class="page-main top" style="justify-content: flex-start;">
         <div class="pay-container">

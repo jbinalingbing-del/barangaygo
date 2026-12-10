@@ -183,7 +183,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
                 header("Location: admin_dashboard.php");
                 exit();
             } else {
-                $error = "Invalid username or password.";
+                $error = "Account not recognized or incorrect password. Please check your username/email and password.";
             }
         } catch (Exception $e) {
             $error = "Database error: " . $e->getMessage();
@@ -197,7 +197,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BarangayGo - Admin Portal</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         .admin-nav-tabs {
             display: flex;
@@ -262,6 +262,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
                         </button>
                     </div>
 
+                    <?php if (isset($_GET['msg']) && $_GET['msg'] === 'reset_success'): ?>
+                        <p class="success" role="alert">Your admin password has been reset successfully! You can now log in with your new password.</p>
+                    <?php endif; ?>
+
                     <?php if ($error !== ""): ?>
                         <p class="message" role="alert"><?= htmlspecialchars($error, ENT_QUOTES); ?></p>
                     <?php endif; ?>
@@ -271,8 +275,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
                         <input type="hidden" name="tab" value="login">
 
                         <div class="field">
-                            <label class="sr-only" for="user_input">Username or Email</label>
-                            <input type="text" id="user_input" name="user_input" placeholder="Username or Email" autocomplete="username"
+                            <label class="sr-only" for="user_input">Gmail</label>
+                            <input type="email" id="user_input" name="user_input" placeholder="Gmail" autocomplete="email"
                                    value="<?= htmlspecialchars($_POST['user_input'] ?? '', ENT_QUOTES); ?>" required>
                         </div>
 
@@ -280,13 +284,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
                             <div class="password-wrapper">
                                 <label class="sr-only" for="login_password">Password</label>
                                 <input type="password" id="login_password" name="password" placeholder="Password" autocomplete="current-password" required>
-                                
-                                <span class="eye-toggle" id="toggleLoginPassword" title="Show / Hide password">
-                                    <svg class="eye-icon eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+                                <span class="eye-toggle" id="toggleLoginPassword" title="Show / Hide password" style="display: none;">
+                                    <svg class="eye-icon eye-open" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                         <circle cx="12" cy="12" r="3"></circle>
                                     </svg>
-                                    <svg class="eye-icon eye-closed" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg class="eye-icon eye-closed" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                         <line x1="1" y1="1" x2="23" y2="23"></line>
                                     </svg>
@@ -294,7 +298,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
                             </div>
                         </div>
 
-                        <div class="field" style="margin-top: 24px;">
+                        <div class="field form-options">
+                            <a href="admin_forgot_password.php" class="forgot-link">Forgot password?</a>
+                        </div>
+
+                        <div class="field" style="margin-top: 20px;">
                             <button type="submit" class="btn-block">LOGIN AS ADMIN</button>
                         </div>
                     </form>
@@ -325,12 +333,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $tab === "login") {
                             <label for="reg_password" style="text-align: left;">Password</label>
                             <div class="password-wrapper">
                                 <input type="password" id="reg_password" name="password" placeholder="At least 6 characters" required>
-                                <span class="eye-toggle" id="toggleRegPassword">
-                                    <svg class="eye-icon eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <span class="eye-toggle" id="toggleRegPassword" style="display: none;">
+                                    <svg class="eye-icon eye-open" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                         <circle cx="12" cy="12" r="3"></circle>
                                     </svg>
-                                    <svg class="eye-icon eye-closed" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg class="eye-icon eye-closed" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                         <line x1="1" y1="1" x2="23" y2="23"></line>
                                     </svg>
@@ -387,11 +395,24 @@ function setupToggle(toggleId, inputId) {
     var openIcon = toggle.querySelector('.eye-open');
     var closedIcon = toggle.querySelector('.eye-closed');
 
+    function syncEyeToggle() {
+        var hasValue = input.value.length > 0;
+        toggle.style.display = hasValue ? 'inline-flex' : 'none';
+        if (!hasValue) {
+            input.setAttribute('type', 'password');
+            openIcon.style.display = 'none';
+            closedIcon.style.display = 'block';
+        }
+    }
+
+    syncEyeToggle();
+    input.addEventListener('input', syncEyeToggle);
+
     toggle.addEventListener('click', function () {
         var isPw = input.getAttribute('type') === 'password';
         input.setAttribute('type', isPw ? 'text' : 'password');
-        openIcon.style.display = isPw ? 'none' : 'block';
-        closedIcon.style.display = isPw ? 'block' : 'none';
+        openIcon.style.display = isPw ? 'block' : 'none';
+        closedIcon.style.display = isPw ? 'none' : 'block';
     });
 }
 

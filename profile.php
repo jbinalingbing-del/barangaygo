@@ -157,7 +157,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 // Display picture
-$pic_path = "assets/default_avatar.svg";
+$pic_path = "barangaygo/default_avatar.svg";
 if (!empty($user["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $user["profile_pic"])) {
     $pic_path = "uploads/" . htmlspecialchars($user["profile_pic"], ENT_QUOTES);
 }
@@ -170,7 +170,7 @@ if (!empty($user["profile_pic"]) && file_exists(__DIR__ . "/uploads/" . $user["p
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile - BarangayGo</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
 </head>
 <body>
 

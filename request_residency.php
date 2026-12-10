@@ -3,6 +3,7 @@ session_start();
 include "db.php";
 require_once __DIR__ . "/functions.php";
 require_once __DIR__ . "/payment_helper.php";
+require_once __DIR__ . "/document_generator.php";
 
 // Kailangang naka-login
 if (!isset($_SESSION["resident_id"])) {
@@ -62,10 +63,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $years_value   = (int) $years;
 
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, purpose, years_of_residency, id_type, id_front, id_back, selfie, payment_amount, payment_status, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')");
+                $ph_time = date('Y-m-d H:i:s');
+                $stmt = mysqli_prepare($conn, "INSERT INTO requests (resident_id, service, purpose, years_of_residency, id_type, id_front, id_back, selfie, payment_amount, payment_status, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)");
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, "ississssds", $resident_id, $service_key, $final_purpose, $years_value, $id_type, $front, $back, $selfie, $service_fee, $payment_status);
+                    mysqli_stmt_bind_param($stmt, "ississssiss", $resident_id, $service_key, $final_purpose, $years_value, $id_type, $front, $back, $selfie, $service_fee, $payment_status, $ph_time);
                     if (mysqli_stmt_execute($stmt)) {
+                        $new_id = mysqli_insert_id($conn);
+                        auto_generate_request_document($new_id, $conn, $pdo ?? null);
                         header("Location: request_submitted.php");
                         exit();
                     } else {
@@ -87,7 +91,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($service_name, ENT_QUOTES); ?></title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
 </head>
 <body>
 
@@ -215,7 +219,7 @@ function markOk(el, errId) {
     if (errEl) errEl.textContent = "";
 }
 
-// Selects (change + blur)
+// Selects (change)
 ["purpose", "id_type"].forEach(function(id) {
     var el = document.getElementById(id);
     function checkSelect() {
@@ -226,7 +230,6 @@ function markOk(el, errId) {
         }
     }
     el.addEventListener("change", checkSelect);
-    el.addEventListener("blur", checkSelect);
 });
 
 // Years of residency
@@ -239,7 +242,6 @@ function checkYears() {
     }
 }
 yearsInput.addEventListener("input", checkYears);
-yearsInput.addEventListener("blur", checkYears);
 
 // Other purpose text
 otherInput.addEventListener("input", function() {
@@ -252,7 +254,7 @@ otherInput.addEventListener("input", function() {
     }
 });
 
-// File inputs (change + blur)
+// File inputs (change)
 ["id_front", "id_back", "selfie"].forEach(function(id) {
     var el = document.getElementById(id);
     function checkFile() {
@@ -263,7 +265,6 @@ otherInput.addEventListener("input", function() {
         }
     }
     el.addEventListener("change", checkFile);
-    el.addEventListener("blur", checkFile);
 });
 
 // Agree checkbox

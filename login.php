@@ -60,7 +60,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 header("Location: services.php");
                 exit();
             } else {
-                $error = "Invalid email or password.";
+                $error = "Account not recognized or incorrect password. Please check your email and password.";
             }
         } catch (Exception $e) {
             $error = "Database error: " . $e->getMessage();
@@ -106,7 +106,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <!-- Navigation Bar sa itaas -->
     <nav class="frame-nav">
         <a href="index.php" class="brand">
-            <img src="assets/community-connect-logo.png" alt="BarangayGo Logo" class="brand-nav-logo">
+            <img src="barangaygo/community-connect-logo.png" alt="BarangayGo Logo" class="brand-nav-logo">
             <span>BarangayGo</span>
         </a>
         <div class="nav-links">
@@ -124,8 +124,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <!-- [PICTURE / LOGO LOCATION] DITO NAKALAGAY ANG MALAKING HERO LOGO     -->
                 <!-- =================================================================== -->
                 <div class="welcome-top-logo">
-                    <!-- Palitan ang 'assets/barangaygo-hero.png' kung may ibang logo o picture -->
-                    <img src="assets/barangaygo-hero.png" alt="BarangayGo Logo" class="welcome-logo-img">
+                    <!-- Palitan ang 'barangaygo/barangaygo-hero.png' kung may ibang logo o picture -->
+                    <img src="barangaygo/barangaygo-hero.png" alt="BarangayGo Logo" class="welcome-logo-img">
                 </div>
                 <small>WELCOME TO</small>
                 <h2>BARANGAYGO</h2>
@@ -165,12 +165,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                    class="<?= $error !== '' ? 'input-error' : ''; ?>" required>
                             
                             <!-- Eye icon toggle button -->
-                            <span class="eye-toggle" id="togglePassword" title="Show / Hide password">
-                                <svg class="eye-icon eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <span class="eye-toggle" id="togglePassword" title="Show / Hide password" style="display: none;">
+                                <svg class="eye-icon eye-open" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                     <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
-                                <svg class="eye-icon eye-closed" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="eye-icon eye-closed" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                     <line x1="1" y1="1" x2="23" y2="23"></line>
                                 </svg>
@@ -203,16 +203,29 @@ const passwordInput = document.getElementById('password');
 const eyeOpen = togglePassword.querySelector('.eye-open');
 const eyeClosed = togglePassword.querySelector('.eye-closed');
 
+function syncEyeToggle() {
+    const hasValue = passwordInput.value.length > 0;
+    togglePassword.style.display = hasValue ? 'inline-flex' : 'none';
+    if (!hasValue) {
+        passwordInput.setAttribute('type', 'password');
+        eyeOpen.style.display = 'none';
+        eyeClosed.style.display = 'block';
+    }
+}
+
+syncEyeToggle();
+passwordInput.addEventListener('input', syncEyeToggle);
+
 togglePassword.addEventListener('click', function () {
     const isPassword = passwordInput.getAttribute('type') === 'password';
     passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
     
     if (isPassword) {
-        eyeOpen.style.display = 'none';
-        eyeClosed.style.display = 'block';
-    } else {
         eyeOpen.style.display = 'block';
         eyeClosed.style.display = 'none';
+    } else {
+        eyeOpen.style.display = 'none';
+        eyeClosed.style.display = 'block';
     }
 });
 
@@ -249,7 +262,6 @@ function validateLoginEmail() {
     return true;
 }
 
-emailInput.addEventListener('blur', validateLoginEmail);
 emailInput.addEventListener('input', function () {
     const val = this.value.trim();
     if (val && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
@@ -258,9 +270,6 @@ emailInput.addEventListener('input', function () {
     }
 });
 
-passwordInput.addEventListener('blur', function () {
-    validateLoginField(this, 'err-password', 'Please enter your password.');
-});
 passwordInput.addEventListener('input', function () {
     if (this.value.trim()) {
         this.classList.remove('input-error');

@@ -422,7 +422,7 @@ $v_email  = htmlspecialchars($_POST["email"]    ?? "", ENT_QUOTES);
 <div class="frame full">
     <nav class="frame-nav">
         <a href="index.php" class="brand">
-            <img src="assets/community-connect-logo.png" alt="BarangayGo Logo" class="brand-nav-logo">
+            <img src="barangaygo/community-connect-logo.png" alt="BarangayGo Logo" class="brand-nav-logo">
             <span>BarangayGo</span>
         </a>
         <div class="nav-links">
@@ -585,12 +585,12 @@ $v_email  = htmlspecialchars($_POST["email"]    ?? "", ENT_QUOTES);
                             <label for="password">Password</label>
                             <div class="password-wrapper">
                                 <input type="password" id="password" name="password" placeholder="Enter new Password" required autocomplete="new-password">
-                                <span class="eye-toggle" data-target="password" title="Show / Hide password">
-                                    <svg class="eye-icon eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <span class="eye-toggle" data-target="password" title="Show / Hide password" style="display: none;">
+                                    <svg class="eye-icon eye-open" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                         <circle cx="12" cy="12" r="3"></circle>
                                     </svg>
-                                    <svg class="eye-icon eye-closed" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg class="eye-icon eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                         <line x1="1" y1="1" x2="23" y2="23"></line>
                                     </svg>
@@ -602,12 +602,12 @@ $v_email  = htmlspecialchars($_POST["email"]    ?? "", ENT_QUOTES);
                             <label for="confirm_password">Confirm Password</label>
                             <div class="password-wrapper">
                                 <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm new Password" required autocomplete="new-password">
-                                <span class="eye-toggle" data-target="confirm_password" title="Show / Hide password">
-                                    <svg class="eye-icon eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <span class="eye-toggle" data-target="confirm_password" title="Show / Hide password" style="display: none;">
+                                    <svg class="eye-icon eye-open" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                         <circle cx="12" cy="12" r="3"></circle>
                                     </svg>
-                                    <svg class="eye-icon eye-closed" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg class="eye-icon eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                         <line x1="1" y1="1" x2="23" y2="23"></line>
                                     </svg>
@@ -795,7 +795,6 @@ const fields = [
 fields.forEach(f => {
     const el = document.getElementById(f.id);
     if (!el) return;
-    el.addEventListener('blur', () => validateField(el, f.err, f.label));
     el.addEventListener('input', () => {
         if (el.value.trim()) markOk(el, f.err);
     });
@@ -830,41 +829,28 @@ document.getElementById('mobile').addEventListener('keydown', function(e) {
     }
 });
 
-// I-block ang '!' habang nagta-type o nagpe-paste sa email field
+// Email input handler (validation on input/type)
 document.getElementById('email').addEventListener('input', function() {
     if (this.value.includes('!')) {
         this.value = this.value.replace(/!/g, '');
     }
-});
-
-// Email format
-document.getElementById('email').addEventListener('blur', function() {
-    if (this.value && (this.value.includes('!') || !/^[^\s@!]+@[^\s@!]+\.[^\s@!]+$/.test(this.value))) {
-        markError(this, 'err-email', 'Invalid email address format.');
-    } else if (this.value) {
+    const val = this.value.trim();
+    if (val && /^[^\s@!]+@[^\s@!]+\.[^\s@!]+$/.test(val)) {
         markOk(this, 'err-email');
     }
 });
 
-// Password validation
-document.getElementById('password').addEventListener('blur', function() {
-    if (!this.value) {
-        markError(this, 'err-password', 'Please enter a password.');
-    } else if (this.value.length < 8) {
-        markError(this, 'err-password', 'Password must be at least 8 characters.');
-    } else {
+// Password input handler
+document.getElementById('password').addEventListener('input', function() {
+    if (this.value.length >= 8) {
         markOk(this, 'err-password');
     }
 });
 
-// Confirm password
-document.getElementById('confirm_password').addEventListener('blur', function() {
+// Confirm password input handler
+document.getElementById('confirm_password').addEventListener('input', function() {
     const pw = document.getElementById('password').value;
-    if (!this.value) {
-        markError(this, 'err-confirm', 'Please confirm your password.');
-    } else if (this.value !== pw) {
-        markError(this, 'err-confirm', 'Passwords do not match.');
-    } else {
+    if (this.value && this.value === pw) {
         markOk(this, 'err-confirm');
     }
 });
@@ -943,14 +929,11 @@ if (bdayField) {
     });
 });
 
-// Mobile validation
-document.getElementById('mobile').addEventListener('blur', function() {
+// Mobile validation on input
+document.getElementById('mobile').addEventListener('input', function() {
+    this.value = this.value.replace(/[^0-9]/g, '');
     const val = this.value.trim();
-    if (!val) {
-        markError(this, 'err-mobile', 'Please enter your mobile number.');
-    } else if (!/^09\d{9}$/.test(val)) {
-        markError(this, 'err-mobile', 'Format: 09XXXXXXXXX (11 digits).');
-    } else {
+    if (/^09\d{9}$/.test(val)) {
         markOk(this, 'err-mobile');
     }
 });
@@ -1075,18 +1058,34 @@ tosModal.addEventListener('click', function(e) {
     if (e.target === tosModal) closeTOS();
 });
 
-// Ipakita o itago ang password kapag pinindot ang eye icon
+// Ipakita lang ang eye icon kapag may na-type na password; itago kapag walang laman
 document.querySelectorAll('.eye-toggle[data-target]').forEach(function(toggle) {
+    const input = document.getElementById(toggle.getAttribute('data-target'));
+    if (!input) return;
+    const eyeOpen = toggle.querySelector('.eye-open');
+    const eyeClosed = toggle.querySelector('.eye-closed');
+
+    function syncEyeToggle() {
+        const hasValue = input.value.length > 0;
+        toggle.style.display = hasValue ? 'inline-flex' : 'none';
+        if (!hasValue) {
+            input.setAttribute('type', 'password');
+            if (eyeOpen && eyeClosed) {
+                eyeOpen.style.display = 'none';
+                eyeClosed.style.display = 'block';
+            }
+        }
+    }
+
+    syncEyeToggle();
+    input.addEventListener('input', syncEyeToggle);
+
     toggle.addEventListener('click', function() {
-        const input = document.getElementById(toggle.getAttribute('data-target'));
-        if (!input) return;
         const isPassword = input.getAttribute('type') === 'password';
         input.setAttribute('type', isPassword ? 'text' : 'password');
-        const eyeOpen = toggle.querySelector('.eye-open');
-        const eyeClosed = toggle.querySelector('.eye-closed');
         if (eyeOpen && eyeClosed) {
-            eyeOpen.style.display = isPassword ? 'none' : 'block';
-            eyeClosed.style.display = isPassword ? 'block' : 'none';
+            eyeOpen.style.display = isPassword ? 'block' : 'none';
+            eyeClosed.style.display = isPassword ? 'none' : 'block';
         }
     });
 });

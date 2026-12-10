@@ -26,11 +26,13 @@ $services_map = [
 ];
 
 $req_badge_map = [
-    "Pending"  => "badge-pending",
-    "Approved" => "badge-approved",
-    "Ready"    => "badge-ready",
-    "Released" => "badge-released",
-    "Rejected" => "badge-rejected",
+    "Pending"    => "badge-pending",
+    "In Process" => "badge-approved",
+    "Paid"       => "badge-approved",
+    "Approved"   => "badge-approved",
+    "Ready"      => "badge-ready",
+    "Released"   => "badge-released",
+    "Rejected"   => "badge-rejected",
 ];
 
 $search        = trim($_GET["search"] ?? "");
@@ -109,7 +111,7 @@ foreach ($all_rows as $item) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment History &amp; Transactions - BarangayGo</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         .tx-wrap {
             width: 100%;
@@ -388,7 +390,7 @@ foreach ($all_rows as $item) {
                                                      style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
                                                 <span style="font-size: 0.7rem; color: var(--focus, #7c3aed); font-weight: 700;">View Full</span>
                                             </a>
-                                        <?php elseif (($tx["status"] === "Approved" || $tx["status"] === "Ready") && $amt > 0 && $pst !== "Paid"): ?>
+                                        <?php elseif (in_array($tx["status"], ["Approved", "Ready", "In Process", "Paid"], true) && $amt > 0 && $pst !== "Paid"): ?>
                                             <a href="my_requests.php"
                                                class="btn btn-ok"
                                                style="padding: 6px 12px; font-size: 0.75rem; font-weight: 700; text-decoration: none;">

@@ -16,11 +16,13 @@ $services_map = [
 ];
 
 $badge_map = [
-    "Pending"  => "badge-pending",
-    "Approved" => "badge-approved",
-    "Ready"    => "badge-ready",
-    "Released" => "badge-released",
-    "Rejected" => "badge-rejected",
+    "Pending"    => "badge-pending",
+    "In Process" => "badge-approved",
+    "Paid"       => "badge-approved",
+    "Approved"   => "badge-approved",
+    "Ready"      => "badge-ready",
+    "Released"   => "badge-released",
+    "Rejected"   => "badge-rejected",
 ];
 
 // Filters & Search
@@ -67,12 +69,14 @@ $sql .= " ORDER BY r.created_at DESC";
 // Execute
 $requests = [];
 $stats = [
-    "total"    => 0,
-    "pending"  => 0,
-    "approved" => 0,
-    "ready"    => 0,
-    "released" => 0,
-    "rejected" => 0,
+    "total"      => 0,
+    "pending"    => 0,
+    "in_process" => 0,
+    "paid"       => 0,
+    "approved"   => 0,
+    "ready"      => 0,
+    "released"   => 0,
+    "rejected"   => 0,
 ];
 
 try {
@@ -84,7 +88,7 @@ try {
         // Get overall stats
         $c_stmt = $pdo->query("SELECT status, COUNT(*) AS cnt FROM requests GROUP BY status");
         while ($c = $c_stmt->fetch()) {
-            $st = strtolower($c["status"]);
+            $st = str_replace([' ', '-'], '_', strtolower($c["status"]));
             if (isset($stats[$st])) {
                 $stats[$st] = (int)$c["cnt"];
             }
@@ -111,7 +115,7 @@ try {
         $c_res = mysqli_query($conn, "SELECT status, COUNT(*) AS cnt FROM requests GROUP BY status");
         if ($c_res) {
             while ($c = mysqli_fetch_assoc($c_res)) {
-                $st = strtolower($c["status"]);
+                $st = str_replace([' ', '-'], '_', strtolower($c["status"]));
                 if (isset($stats[$st])) {
                     $stats[$st] = (int)$c["cnt"];
                 }
@@ -129,7 +133,7 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>All Requests - BarangayGo Admin</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         .history-card {
             width: 100%;
@@ -224,21 +228,31 @@ try {
         .history-table tr:hover td {
             background: #f8fafc;
         }
+        @media (max-width: 1024px) {
+            .history-table thead { display: none; }
+            .history-table, .history-table tbody, .history-table tr, .history-table td {
+                display: block;
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .history-table tr { padding: 12px; border-bottom: 2px solid #e2e8f0; }
+            .history-table td { padding: 6px 0; border-bottom: none; }
+            .history-table td::before {
+                content: attr(data-label);
+                display: block;
+                font-size: 0.68rem;
+                font-weight: 700;
+                color: #64748b;
+                text-transform: uppercase;
+                margin-bottom: 2px;
+            }
+        }
     </style>
 </head>
 <body>
 
 <div class="frame full">
-    <nav class="frame-nav">
-        <a href="admin_dashboard.php" class="brand">BarangayGo</a>
-        <div class="nav-links">
-            <a href="admin_dashboard.php">Dashboard</a>
-            <a href="admin_residents.php">Residents</a>
-            <a href="admin_history.php" class="active">All Requests</a>
-            <a href="admin_payment.php">Payment QR</a>
-            <a href="admin_logout.php">Logout</a>
-        </div>
-    </nav>
+    <?php $active_admin_nav = 'history'; include 'admin_nav.php'; ?>
 
     <main class="page-main top" style="justify-content: flex-start;">
         <a href="admin_dashboard.php" class="back-link">&larr; Back to Dashboard</a>
@@ -336,7 +350,7 @@ try {
                             <?php foreach ($requests as $r): ?>
                                 <?php $s_name = $services_map[$r["service"]] ?? ucwords(str_replace("_", " ", $r["service"])); ?>
                                 <tr>
-                                    <td>
+                                    <td data-label="ID">
                                         <span style="
                                             display: inline-flex;
                                             align-items: center;
@@ -350,25 +364,25 @@ try {
                                             min-width: 32px;
                                         ">#<?= $r["request_id"]; ?></span>
                                     </td>
-                                    <td>
+                                    <td data-label="Resident">
                                         <strong style="color: #0f172a;"><?= htmlspecialchars($r["full_name"], ENT_QUOTES); ?></strong>
                                         <div style="font-size: 0.75rem; color: #64748b;">
                                             <?= htmlspecialchars($r["mobile"] ?: $r["email"], ENT_QUOTES); ?>
                                         </div>
                                     </td>
-                                    <td><?= htmlspecialchars($s_name, ENT_QUOTES); ?></td>
-                                    <td style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($r['purpose'], ENT_QUOTES); ?>">
+                                    <td data-label="Service"><?= htmlspecialchars($s_name, ENT_QUOTES); ?></td>
+                                    <td data-label="Purpose" style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($r['purpose'], ENT_QUOTES); ?>">
                                         <?= htmlspecialchars($r["purpose"], ENT_QUOTES); ?>
                                     </td>
-                                    <td style="white-space: nowrap; color: #64748b; font-size: 0.82rem;">
+                                    <td data-label="Date" style="white-space: nowrap; color: #64748b; font-size: 0.82rem;">
                                         <?= date("M d, Y", strtotime($r["created_at"])); ?>
                                     </td>
-                                    <td>
+                                    <td data-label="Status">
                                         <span class="badge <?= $badge_map[$r['status']] ?? 'badge-pending'; ?>">
                                             <?= htmlspecialchars($r["status"], ENT_QUOTES); ?>
                                         </span>
                                     </td>
-                                    <td>
+                                    <td data-label="Action">
                                         <div style="display: flex; gap: 6px; align-items: center;">
                                             <a href="admin_view.php?id=<?= $r['request_id']; ?>" class="btn" style="padding: 4px 10px; font-size: 0.78rem; font-family: 'Verdana', Geneva, Tahoma, sans-serif; display: inline-flex; align-items: center; gap: 4px;">
                                                 👁️ View

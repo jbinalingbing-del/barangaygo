@@ -102,7 +102,7 @@ $initials = strtoupper(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>View Resident #<?= $resident["resident_id"]; ?> - Admin</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         /* ===== Admin Resident View Page Styles ===== */
         .rv-container {
@@ -332,16 +332,7 @@ $initials = strtoupper(
 <body>
 
 <div class="frame full" style="font-family: 'Verdana', Geneva, Tahoma, sans-serif;">
-    <nav class="frame-nav">
-        <a href="admin_dashboard.php" class="brand">BarangayGo</a>
-        <div class="nav-links">
-            <a href="admin_dashboard.php">Dashboard</a>
-            <a href="admin_residents.php" class="active">Residents</a>
-            <a href="admin_history.php">All Requests</a>
-            <a href="admin_payment.php">Payment QR</a>
-            <a href="admin_logout.php">Logout</a>
-        </div>
-    </nav>
+    <?php $active_admin_nav = 'residents'; include 'admin_nav.php'; ?>
 
     <main class="page-main top" style="justify-content: flex-start;">
         <div class="rv-container">

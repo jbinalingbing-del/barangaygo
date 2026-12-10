@@ -1,4 +1,10 @@
 <?php
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+// Itakda ang Philippine Timezone (PST / UTC+8)
+date_default_timezone_set('Asia/Manila');
 // =====================================================
 //  db.php — BarangayGo Database Connection (Local at Hosting)
 //  Gumagana sa parehong MySQLi ($conn) at PDO ($pdo)
@@ -55,6 +61,7 @@ try {
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
         ]
     );
 } catch (PDOException $e) {
@@ -68,6 +75,7 @@ try {
                     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                     PDO::ATTR_EMULATE_PREPARES   => false,
+                    PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
                 ]
             );
         } catch (PDOException $e2) {
@@ -84,6 +92,7 @@ try {
 //  para maiwasan ang mga errors tulad ng:
 //  "Unknown column 'service' in 'field list'"
 // =====================================================
+if (!function_exists('ensure_barangaygo_database_ready')) {
 function ensure_barangaygo_database_ready($conn) {
     if (!$conn) return;
 
@@ -305,6 +314,7 @@ function ensure_barangaygo_database_ready($conn) {
         WHERE `id` = 1
           AND `fee_certificate_of_indigency` = 0.00
           AND `payment_method` = 'GCash / Maya / QR Ph'");
+}
 }
 
 // Patakbuhin ang auto-repair tuwing may koneksyon

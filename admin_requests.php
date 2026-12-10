@@ -26,6 +26,8 @@ $service_name = $services[$service_key];
 // Mga status at ang class ng badge nila
 $statuses = [
     "Pending"           => "badge-pending",
+    "In Process"        => "badge-approved",
+    "Paid"              => "badge-approved",
     "Approved"          => "badge-approved",
     "Rejected"          => "badge-rejected",
     "Ready"             => "badge-ready",
@@ -96,16 +98,7 @@ if (!$pdo && !$conn) {
 <body>
 
 <div class="frame full">
-    <nav class="frame-nav">
-        <a href="admin_dashboard.php" class="brand">BarangayGo</a>
-        <div class="nav-links">
-            <a href="admin_dashboard.php">Dashboard</a>
-            <a href="admin_residents.php">Residents</a>
-            <a href="admin_history.php">All Requests</a>
-            <a href="admin_payment.php">Payment QR</a>
-            <a href="admin_logout.php">Logout</a>
-        </div>
-    </nav>
+    <?php $active_admin_nav = 'dashboard'; include 'admin_nav.php'; ?>
 
     <main class="page-main top">
         <a href="admin_dashboard.php" class="back-link">&larr; Back</a>

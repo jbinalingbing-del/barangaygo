@@ -26,7 +26,7 @@ session_start();
     <!-- Pang-itaas na Navigation Bar na may logo -->
     <nav class="frame-nav">
         <a href="index.php" class="brand">
-            <img src="assets/community-connect-logo.png" alt="BarangayGo Community Connect" class="brand-nav-logo">
+            <img src="barangaygo/community-connect-logo.png" alt="BarangayGo Community Connect" class="brand-nav-logo">
             <span>BarangayGo</span>
         </a>
         <div class="nav-links">
@@ -48,7 +48,7 @@ session_start();
                 <a href="registration.php" class="btn">Get Started</a>
             </div>
             <div class="landing-hero-media">
-                <img src="assets/barangaygo-hero.png" alt="BarangayGo Online Services" class="hero-illustration">
+                <img src="barangaygo/barangaygo-hero.png" alt="BarangayGo Online Services" class="hero-illustration">
             </div>
         </div>
     </main>

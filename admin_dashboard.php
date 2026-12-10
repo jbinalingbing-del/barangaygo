@@ -46,21 +46,12 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
 </head>
 <body>
 
 <div class="frame full">
-    <nav class="frame-nav">
-        <a href="admin_dashboard.php" class="brand">BarangayGo</a>
-        <div class="nav-links">
-            <a href="admin_dashboard.php" class="active">Dashboard</a>
-            <a href="admin_residents.php">Residents</a>
-            <a href="admin_history.php">All Requests</a>
-            <a href="admin_payment.php">Payment QR</a>
-            <a href="admin_logout.php">Logout</a>
-        </div>
-    </nav>
+    <?php $active_admin_nav = 'dashboard'; include 'admin_nav.php'; ?>
 
     <main class="page-main">
         <div class="dashboard">
@@ -73,15 +64,15 @@ try {
                     <a href="admin_payment.php" class="btn" style="background: var(--accent, #7c3aed); border-color: var(--accent, #7c3aed); color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em;">
                         💳 Payment QR
                     </a>
-                    <a href="admin_residents.php" class="btn" style="background: #1e293b; border-color: #1e293b; color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em;">
-                        👥 Manage Residents (<?= $total_residents; ?>)
+                    <a href="admin_residents.php" id="manageResidentsLink" class="btn" style="background: #1e293b; border-color: #1e293b; color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.02em;">
+                        👥 Manage Residents (<span id="totalResidentsCount"><?= $total_residents; ?></span>)
                     </a>
                 </div>
             </div>
 
             <div class="dashboard-grid">
                 <?php foreach ($services as $key => $name): ?>
-                    <a href="admin_requests.php?service=<?= urlencode($key); ?>" class="stat-card">
+                    <a href="admin_requests.php?service=<?= urlencode($key); ?>" class="stat-card" data-service="<?= htmlspecialchars($key, ENT_QUOTES); ?>">
                         <h3><?= htmlspecialchars($name, ENT_QUOTES); ?></h3>
                         <span class="count" style="color: #0f172a; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-weight: 700;"><?= $pending[$key] ?? 0; ?></span>
                         <span class="label">Pending</span>
@@ -91,6 +82,38 @@ try {
         </div>
     </main>
 </div>
+
+<script>
+// Awtomatikong i-update ang dashboard stats tuwing may mag-submit ng request nang walang refresh
+(function () {
+    setInterval(function () {
+        if (document.hidden) return;
+        fetch('admin_dashboard_poll.php', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data) return;
+                // Update total residents
+                var resSpan = document.getElementById('totalResidentsCount');
+                if (resSpan && typeof data.total_residents === 'number') {
+                    resSpan.textContent = data.total_residents;
+                }
+                // Update pending counts per service
+                if (data.pending) {
+                    for (var sKey in data.pending) {
+                        var card = document.querySelector('.stat-card[data-service="' + sKey + '"]');
+                        if (card) {
+                            var countSpan = card.querySelector('.count');
+                            if (countSpan) {
+                                countSpan.textContent = data.pending[sKey];
+                            }
+                        }
+                    }
+                }
+            })
+            .catch(function () {});
+    }, 3000);
+})();
+</script>
 
 </body>
 </html>

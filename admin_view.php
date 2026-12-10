@@ -1,6 +1,7 @@
 <?php
 session_start();
 include "db.php";
+require_once __DIR__ . "/document_generator.php";
 
 // Admin check
 if (!isset($_SESSION["admin_id"])) {
@@ -17,67 +18,6 @@ if ($request_id <= 0) {
 $message = "";
 $error   = "";
 
-// Document upload (POST)
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_FILES["document_file"])) {
-    $res_id = (int)($_POST["resident_id"] ?? 0);
-    $svc    = $_POST["service_name"] ?? "Document";
-    $doc_remarks = trim($_POST["doc_remarks"] ?? "");
-
-    $doc_dir = __DIR__ . "/uploads/documents/";
-    if (!is_dir($doc_dir)) mkdir($doc_dir, 0755, true);
-
-    $file     = $_FILES["document_file"];
-    $ext      = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
-    $allowed_ext = ["pdf", "jpg", "jpeg", "png", "webp"];
-    $doc_error = "";
-
-    if ($file["error"] !== UPLOAD_ERR_OK) {
-        $php_errors = [
-            1 => "File too large (PHP ini limit).",
-            2 => "File too large (HTML form limit).",
-            3 => "File partially uploaded.",
-            4 => "No file selected.",
-            6 => "Missing temporary folder.",
-            7 => "Failed to write file to disk.",
-        ];
-        $doc_error = "Upload error: " . ($php_errors[$file["error"]] ?? "Code " . $file["error"]);
-    } elseif (!in_array($ext, $allowed_ext)) {
-        $doc_error = "Only PDF, JPG, PNG, or WebP files are allowed.";
-    } elseif ($file["size"] > 10 * 1024 * 1024) {
-        $doc_error = "File size must not exceed 10 MB.";
-    } else {
-        $filename = "req" . $request_id . "_doc_" . time() . "." . $ext;
-        if (move_uploaded_file($file["tmp_name"], $doc_dir . $filename)) {
-            try {
-                // I-save ang document sa requests table
-                if ($pdo) {
-                    $pdo->prepare("UPDATE requests SET document_file = ? WHERE request_id = ?")
-                        ->execute([$filename, $request_id]);
-                    // Notification
-                    $notif_msg = "📄 Your document for $svc is ready! You can now download and print it.";
-                    if ($doc_remarks !== "") $notif_msg .= " Reminder: $doc_remarks";
-                    $pdo->prepare("INSERT INTO notifications (resident_id, request_id, message) VALUES (?, ?, ?)")
-                        ->execute([$res_id, $request_id, $notif_msg]);
-                } elseif ($conn) {
-                    $su = mysqli_prepare($conn, "UPDATE requests SET document_file = ? WHERE request_id = ?");
-                    mysqli_stmt_bind_param($su, "si", $filename, $request_id);
-                    mysqli_stmt_execute($su);
-                    $notif_msg = "📄 Your document for $svc is ready! You can now download and print it.";
-                    if ($doc_remarks !== "") $notif_msg .= " Reminder: $doc_remarks";
-                    $nn = mysqli_prepare($conn, "INSERT INTO notifications (resident_id, request_id, message) VALUES (?, ?, ?)");
-                    mysqli_stmt_bind_param($nn, "iis", $res_id, $request_id, $notif_msg);
-                    mysqli_stmt_execute($nn);
-                }
-                $message = "Document successfully uploaded and resident notified!";
-            } catch (Exception $e) {
-                $error = "DB Error: " . $e->getMessage();
-            }
-        } else {
-            $doc_error = "Unable to save file. Folder: $doc_dir | Writable: " . (is_writable($doc_dir) ? "YES" : "NO") . " | Exists: " . (is_dir($doc_dir) ? "YES" : "NO");
-        }
-    }
-    if ($doc_error !== "") $error = $doc_error;
-}
 
 // Payment status update (POST)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_payment"])) {
@@ -102,6 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_payment"])) {
                 mysqli_stmt_execute($sp);
             }
             $message = "Payment status updated to '$new_pay'.";
+            auto_generate_request_document($request_id, $conn ?? null, $pdo ?? null);
         } catch (Exception $e) {
             $error = "Error: " . $e->getMessage();
         }
@@ -111,8 +52,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_payment"])) {
 // Status updates (POST)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
     $new_status = $_POST["action_status"];
+    if ($new_status === "Approved") {
+        $new_status = "In Process";
+    }
     $remarks    = trim($_POST["remarks"] ?? "");
-    $allowed    = ["Approved", "Ready", "Released", "Rejected"];
+    $allowed    = ["In Process", "Paid", "Ready", "Released", "Rejected", "Approved"];
 
     if (in_array($new_status, $allowed, true)) {
         try {
@@ -124,7 +68,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
                 $res_id = (int)$_POST["resident_id"];
                 $svc    = $_POST["service_name"] ?? "Document";
                 $notif_msg = "Your request for $svc has been marked as '$new_status'.";
-                if ($new_status === "Approved") {
+                if ($new_status === "In Process" || $new_status === "Paid" || $new_status === "Approved") {
                     $chk_p = $pdo->prepare("SELECT payment_amount, payment_status, payment_receipt FROM requests WHERE request_id = ?");
                     $chk_p->execute([$request_id]);
                     $p_info = $chk_p->fetch(PDO::FETCH_ASSOC);
@@ -144,7 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
                 $res_id = (int)$_POST["resident_id"];
                 $svc    = $_POST["service_name"] ?? "Document";
                 $notif_msg = "Your request for $svc has been marked as '$new_status'.";
-                if ($new_status === "Approved") {
+                if ($new_status === "In Process" || $new_status === "Paid" || $new_status === "Approved") {
                     $chk_q = mysqli_prepare($conn, "SELECT payment_amount, payment_status, payment_receipt FROM requests WHERE request_id = ?");
                     mysqli_stmt_bind_param($chk_q, "i", $request_id);
                     mysqli_stmt_execute($chk_q);
@@ -160,6 +104,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action_status"])) {
                 mysqli_stmt_execute($n_stmt);
             }
             $message = "Request status successfully updated to: '$new_status'.";
+            auto_generate_request_document($request_id, $conn ?? null, $pdo ?? null);
         } catch (Exception $e) {
             $error = "Error: " . $e->getMessage();
         }
@@ -196,6 +141,35 @@ try {
     $error = "Error: " . $e->getMessage();
 }
 
+if ($req && (empty($req["document_file"]) || !file_exists(__DIR__ . "/uploads/documents/" . $req["document_file"]))) {
+    auto_generate_request_document($request_id, $conn ?? null, $pdo ?? null);
+    try {
+        if ($pdo) {
+            $stmt = $pdo->prepare("
+                SELECT r.*, res.full_name, res.email, res.mobile, res.birthday, res.age, res.sex,
+                       res.civil_status, res.street, res.barangay, res.city, res.province, res.region, res.profile_pic
+                FROM requests r
+                JOIN residents res ON res.resident_id = r.resident_id
+                WHERE r.request_id = ?
+            ");
+            $stmt->execute([$request_id]);
+            $req = $stmt->fetch();
+        } elseif ($conn) {
+            $stmt = mysqli_prepare($conn, "
+                SELECT r.*, res.full_name, res.email, res.mobile, res.birthday, res.age, res.sex,
+                       res.civil_status, res.street, res.barangay, res.city, res.province, res.region, res.profile_pic
+                FROM requests r
+                JOIN residents res ON res.resident_id = r.resident_id
+                WHERE r.request_id = ?
+            ");
+            mysqli_stmt_bind_param($stmt, "i", $request_id);
+            mysqli_stmt_execute($stmt);
+            $res = mysqli_stmt_get_result($stmt);
+            $req = mysqli_fetch_assoc($res);
+        }
+    } catch (Exception $e) {}
+}
+
 if (!$req) {
     echo "Request not found.";
     exit();
@@ -210,11 +184,13 @@ $services_map = [
 $svc_title = $services_map[$req["service"]] ?? ucwords(str_replace("_", " ", $req["service"]));
 
 $badge_map = [
-    "Pending"  => "badge-pending",
-    "Approved" => "badge-approved",
-    "Ready"    => "badge-ready",
-    "Released" => "badge-released",
-    "Rejected" => "badge-rejected",
+    "Pending"    => "badge-pending",
+    "In Process" => "badge-approved",
+    "Paid"       => "badge-approved",
+    "Approved"   => "badge-approved",
+    "Ready"      => "badge-ready",
+    "Released"   => "badge-released",
+    "Rejected"   => "badge-rejected",
 ];
 
 // Kunin ang buong kasaysayan ng mga kahilingan ng residenteng ito
@@ -250,7 +226,7 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Request #<?= $req["request_id"]; ?> - Admin</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         .view-card {
             width: 100%;
@@ -337,17 +313,7 @@ try {
 <body>
 
 <div class="frame full" style="font-family: 'Verdana', Geneva, Tahoma, sans-serif;">
-    <nav class="frame-nav">
-        <a href="admin_dashboard.php" class="brand">BarangayGo</a>
-        <div class="nav-links">
-            <a href="admin_dashboard.php">Dashboard</a>
-            <a href="admin_residents.php">Residents</a>
-            <a href="admin_history.php">All Requests</a>
-            <a href="admin_requests.php?service=<?= urlencode($req['service']); ?>">Requests List</a>
-            <a href="admin_payment.php">Payment QR</a>
-            <a href="admin_logout.php">Logout</a>
-        </div>
-    </nav>
+    <?php $active_admin_nav = 'history'; include 'admin_nav.php'; ?>
 
     <main class="page-main top">
         <a href="admin_requests.php?service=<?= urlencode($req['service']); ?>" class="back-link">&larr; Back to Requests List</a>
@@ -368,6 +334,27 @@ try {
             <?php if ($error !== ""): ?>
                 <p class="message" role="alert"><?= htmlspecialchars($error, ENT_QUOTES); ?></p>
             <?php endif; ?>
+
+            <!-- System-Generated Document Preview -->
+            <div class="view-panel" style="margin-bottom: 18px; border: 2px solid var(--focus); background: #f8fafc;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h2 style="margin: 0; color: var(--focus);">📄 System-Generated Document</h2>
+                        <p style="margin: 4px 0 0; font-size: 0.85rem; color: #475569;">
+                            The system automatically generated the official certificate based on resident data and official templates.
+                        </p>
+                    </div>
+                    <?php if (!empty($req["document_file"])): ?>
+                        <div>
+                            <a href="uploads/documents/<?= htmlspecialchars($req["document_file"], ENT_QUOTES); ?>" target="_blank" class="btn" style="background: var(--focus); color: #fff; text-decoration: none; padding: 10px 18px; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                                👁️ Preview / Print Generated Document
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <span style="font-size: 0.85rem; color: #b91c1c; font-weight: 700;">Document not yet generated</span>
+                    <?php endif; ?>
+                </div>
+            </div>
 
             <div class="view-grid">
                 <!-- Resident Information -->
@@ -500,14 +487,11 @@ try {
                     </div>
 
                     <div class="action-bar">
-                        <button type="submit" name="action_status" value="Approved" class="btn btn-ok" style="font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.8rem; font-weight: 700;">
-                            ✓ Approve (Approved)
+                        <button type="submit" name="action_status" value="In Process" class="btn btn-ok" style="font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.8rem; font-weight: 700;">
+                            ⚙️ In Process (Approve)
                         </button>
                         <button type="submit" name="action_status" value="Ready" class="btn" style="background: #0284c7; border-color: #0284c7; color: #fff; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.8rem; font-weight: 700;">
                             📄 Ready for Release (Ready)
-                        </button>
-                        <button type="submit" name="action_status" value="Released" class="btn btn-ok" style="background: #16a34a; border-color: #16a34a; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.8rem; font-weight: 700;">
-                            🤝 Handed Over (Released)
                         </button>
                         <button type="submit" name="action_status" value="Rejected" class="btn btn-danger" onclick="return confirm('Are you sure you want to reject this request?')" style="font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.8rem; font-weight: 700;">
                             ✕ Reject (Rejected)
@@ -516,55 +500,6 @@ try {
                 </form>
             </div>
 
-            <!-- Send Document to Resident -->
-            <div class="view-panel" style="margin-top: 18px; border: 1px solid var(--focus);">
-                <h2>📤 Send Document to Resident</h2>
-
-                <?php if (!empty($req["document_file"])): ?>
-                <div style="
-                    display: flex; align-items: center; gap: 14px;
-                    background: #f0fdf4;
-                    border: 1px solid #86efac;
-                    border-radius: var(--radius);
-                    padding: 14px 18px;
-                    margin-bottom: 16px;
-                ">
-                    <span style="font-size: 2rem;">✅</span>
-                    <div>
-                        <strong style="color: #16a34a;">Document has been sent!</strong>
-                        <div style="font-size: 0.82rem; color: #64748b; margin-top: 4px;">
-                            File: <?= htmlspecialchars($req["document_file"], ENT_QUOTES); ?>
-                        </div>
-                        <a href="uploads/documents/<?= htmlspecialchars($req["document_file"], ENT_QUOTES); ?>"
-                           target="_blank"
-                           style="font-size: 0.82rem; color: #1e293b; font-weight: 700;">
-                            View file →
-                        </a>
-                    </div>
-                </div>
-                <?php endif; ?>
-
-                <form method="POST" action="" enctype="multipart/form-data">
-                    <input type="hidden" name="resident_id" value="<?= (int)$req['resident_id']; ?>">
-                    <input type="hidden" name="service_name" value="<?= htmlspecialchars($svc_title, ENT_QUOTES); ?>">
-
-                    <div class="field" style="max-width: none; margin-bottom: 12px;">
-                        <label style="text-align: left; font-weight: 700;">Upload Document / Certificate:</label>
-                        <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png,.webp" required style="font-family: 'Verdana', Geneva, Tahoma, sans-serif;">
-                        <p class="hint">PDF, JPG, PNG, or WebP · up to 10MB</p>
-                    </div>
-
-                    <div class="field" style="max-width: none; margin-bottom: 16px;">
-                        <label for="doc_remarks" style="text-align: left; font-weight: 700;">Message / Reminder for Resident (optional):</label>
-                        <input type="text" id="doc_remarks" name="doc_remarks"
-                               placeholder="E.g., Your document is ready. You may now download and print it." style="font-family: 'Verdana', Geneva, Tahoma, sans-serif;">
-                    </div>
-
-                    <button type="submit" class="btn" style="background: #1e293b; border-color: #1e293b; font-family: 'Verdana', Geneva, Tahoma, sans-serif; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;">
-                        📤 Send Document
-                    </button>
-                </form>
-            </div>
 
             <!-- Request History for this Resident -->
             <div class="view-panel" style="margin-top: 18px;">

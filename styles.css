@@ -155,8 +155,8 @@ small,
     transition: color 0.15s;
 }
 .nav-links a svg {
-    width: 14px;
-    height: 14px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
 }
 .nav-links a::after {
@@ -717,6 +717,9 @@ tbody tr:hover td { background: var(--box-2); }
     padding: 16px 20px;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
+}
+.nav-toggle-btn {
+    display: none !important;
 }
 .frame-nav .brand {
     font-size: 1rem;
@@ -2111,17 +2114,8 @@ textarea:focus,
     }
 }
 
-/* Phones & Small Tablets (max-width: 768px) */
-@media (max-width: 768px) {
-    body.page-center,
-    body:has(> .form-box),
-    body:has(> .card),
-    body:has(> .frame) {
-        padding: 8px;
-    }
-    .container {
-        padding: 16px 12px;
-    }
+/* Tablets and Mobile (max-width: 1024px) - Responsive Nav Bar */
+@media (max-width: 1024px) {
     .frame-nav {
         flex-direction: column;
         gap: 12px;
@@ -2133,11 +2127,107 @@ textarea:focus,
         width: 100%;
         overflow-x: auto;
         padding-bottom: 4px;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
     }
     .frame-nav .nav-links a {
         font-size: 0.85rem;
         padding: 6px 10px;
         white-space: nowrap;
+    }
+    .frame-nav .nav-links::-webkit-scrollbar {
+        height: 3px;
+    }
+    .frame-nav .nav-links::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+    }
+}
+
+/* Phones & Small Tablets (max-width: 768px) */
+@media (max-width: 768px) {
+    .frame-nav {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        padding: 10px 14px !important;
+        gap: 8px !important;
+    }
+    .frame-nav .brand {
+        flex: 1 !important;
+        min-width: 0 !important;
+        flex-direction: row !important;
+        gap: 8px !important;
+        align-items: center !important;
+        width: auto !important;
+        overflow: hidden !important;
+    }
+    .frame-nav .brand span {
+        font-size: 0.85rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+    .brand-nav-logo {
+        height: 32px !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
+    }
+    .nav-toggle-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: var(--box-2, #f1f5f9) !important;
+        border: 1px solid var(--border, #cbd5e1) !important;
+        border-radius: var(--radius, 8px) !important;
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+        max-width: 40px !important;
+        cursor: pointer !important;
+        color: var(--text, #0f172a) !important;
+        flex-shrink: 0 !important;
+        margin-left: auto !important;
+        padding: 0 !important;
+    }
+    .nav-toggle-btn svg {
+        width: 20px !important;
+        height: 20px !important;
+        stroke: currentColor !important;
+    }
+    .frame-nav .nav-links {
+        display: none;
+        width: 100%;
+        flex-basis: 100%;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        white-space: normal;
+        overflow-x: visible;
+    }
+    .frame-nav .nav-links.open {
+        display: flex !important;
+    }
+    .frame-nav .nav-links a {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 10px 12px;
+        font-size: 0.9rem;
+        white-space: normal;
+    }
+    body.page-center,
+    body:has(> .form-box),
+    body:has(> .card),
+    body:has(> .frame) {
+        padding: 8px;
+    }
+    .container {
+        padding: 16px 12px;
     }
     .split {
         grid-template-columns: 1fr;
@@ -2193,6 +2283,83 @@ textarea:focus,
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
+    .page-main.top {
+        padding: 20px 16px 36px;
+    }
+    .admin-list h1 {
+        font-size: 1.5rem;
+        overflow-wrap: anywhere;
+    }
+    .filter-bar {
+        align-items: stretch;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .filter-bar label {
+        display: flex;
+        align-items: center;
+    }
+    .filter-bar select {
+        flex: 1;
+        min-width: 0;
+    }
+    /* Admin requests: gawing cards ang rows para hindi kailangang i-scroll pahalang. */
+    .admin-list .table-wrap {
+        overflow: hidden;
+    }
+    .admin-list .table-wrap table,
+    .admin-list .table-wrap tbody,
+    .admin-list .table-wrap tr,
+    .admin-list .table-wrap td {
+        display: block;
+    }
+    .admin-list .table-wrap thead {
+        display: none;
+    }
+    .admin-list .table-wrap tr {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+    }
+    .admin-list .table-wrap tr:last-child {
+        border-bottom: 0;
+    }
+    .admin-list .table-wrap td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 38px;
+        padding: 7px 0;
+        text-align: right;
+        border: 0;
+    }
+    .admin-list .table-wrap td::before {
+        content: attr(data-label);
+        flex: 0 0 76px;
+        color: var(--text-soft);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-align: left;
+        text-transform: uppercase;
+    }
+    .admin-list .table-wrap td.action {
+        width: auto;
+        text-align: right;
+    }
+    .admin-list .table-wrap td.action .btn {
+        width: auto;
+        min-width: 76px;
+        padding: 8px 14px;
+    }
+    .admin-list .table-wrap td.empty {
+        display: block;
+        padding: 42px 16px;
+        text-align: center;
+    }
+    .admin-list .table-wrap td.empty::before {
+        display: none;
+    }
     .service-switcher {
         grid-template-columns: 1fr !important;
     }
@@ -2209,7 +2376,7 @@ textarea:focus,
     .brand-nav-logo {
         height: 32px;
     }
-    .btn, button, input[type="submit"] {
+    .btn:not(.nav-toggle-btn), button:not(.nav-toggle-btn), input[type="submit"] {
         width: 100%;
         padding: 12px 16px;
     }

@@ -11,12 +11,14 @@ $resident_id = (int)$_SESSION["resident_id"];
 
 // Kunin ang bilang ng bawat status at pinakabagong 5 requests
 $req_stats = [
-    "total"    => 0,
-    "pending"  => 0,
-    "approved" => 0,
-    "ready"    => 0,
-    "released" => 0,
-    "rejected" => 0,
+    "total"      => 0,
+    "pending"    => 0,
+    "in_process" => 0,
+    "paid"       => 0,
+    "approved"   => 0,
+    "ready"      => 0,
+    "released"   => 0,
+    "rejected"   => 0,
 ];
 $recent_requests = [];
 
@@ -25,7 +27,7 @@ try {
         $st_stmt = $pdo->prepare("SELECT status, COUNT(*) AS cnt FROM requests WHERE resident_id = ? GROUP BY status");
         $st_stmt->execute([$resident_id]);
         while ($st = $st_stmt->fetch()) {
-            $key = strtolower($st["status"]);
+            $key = str_replace([' ', '-'], '_', strtolower($st["status"]));
             if (isset($req_stats[$key])) $req_stats[$key] = (int)$st["cnt"];
             $req_stats["total"] += (int)$st["cnt"];
         }
@@ -36,7 +38,7 @@ try {
         $st_res = mysqli_query($conn, "SELECT status, COUNT(*) AS cnt FROM requests WHERE resident_id = $resident_id GROUP BY status");
         if ($st_res) {
             while ($st = mysqli_fetch_assoc($st_res)) {
-                $key = strtolower($st["status"]);
+                $key = str_replace([' ', '-'], '_', strtolower($st["status"]));
                 if (isset($req_stats[$key])) $req_stats[$key] = (int)$st["cnt"];
                 $req_stats["total"] += (int)$st["cnt"];
             }
@@ -57,11 +59,13 @@ $services_map = [
     "business_clearance"       => "Business Clearance",
 ];
 $badge_map = [
-    "Pending"  => "badge-pending",
-    "Approved" => "badge-approved",
-    "Ready"    => "badge-ready",
-    "Released" => "badge-released",
-    "Rejected" => "badge-rejected",
+    "Pending"    => "badge-pending",
+    "In Process" => "badge-approved",
+    "Paid"       => "badge-approved",
+    "Approved"   => "badge-approved",
+    "Ready"      => "badge-ready",
+    "Released"   => "badge-released",
+    "Rejected"   => "badge-rejected",
 ];
 ?>
 <!DOCTYPE html>
@@ -70,7 +74,7 @@ $badge_map = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - BarangayGo</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
 </head>
 <body>
 
@@ -107,6 +111,11 @@ $badge_map = [
                     <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 10px; text-align: center;">
                         <div style="font-size: 1.8rem; font-weight: 700; color: #0f172a; font-family: 'Verdana', Geneva, Tahoma, sans-serif; line-height: 1;"><?= $req_stats["approved"]; ?></div>
                         <div style="font-size: 0.72rem; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 6px; font-weight: 700;">Approved</div>
+                    </div>
+
+                    <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 10px; text-align: center;">
+                        <div style="font-size: 1.8rem; font-weight: 700; color: #0f172a; font-family: 'Verdana', Geneva, Tahoma, sans-serif; line-height: 1;"><?= $req_stats["in_process"]; ?></div>
+                        <div style="font-size: 0.72rem; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 6px; font-weight: 700;">In Process</div>
                     </div>
 
                     <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 10px; text-align: center;">

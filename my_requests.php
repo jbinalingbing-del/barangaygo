@@ -17,6 +17,7 @@ $error        = "";
 // Pag-upload ng Payment Receipt pagkatapos ma-approve ng Admin (POST)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["pay_request_id"])) {
     $pay_req_id = (int)$_POST["pay_request_id"];
+    $is_ajax = !empty($_POST["ajax"]);
     if ($pay_req_id > 0) {
         try {
             $req_row = null;
@@ -34,7 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["pay_request_id"])) {
 
             if (!$req_row) {
                 $error = "Request not found.";
-            } elseif (!in_array($req_row["status"], ["Approved", "Ready"], true)) {
+            } elseif (!in_array($req_row["status"], ["Approved", "Ready", "In Process", "Paid"], true)) {
                 $error = "Payment is only allowed once your request has been approved by the barangay.";
             } elseif ((float)($req_row["payment_amount"] ?? 0) <= 0) {
                 $error = "No payment is required for this request.";
@@ -51,6 +52,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["pay_request_id"])) {
                         mysqli_stmt_bind_param($u, "sii", $receipt_file, $pay_req_id, $resident_id);
                         mysqli_stmt_execute($u);
                     }
+                    if ($is_ajax) {
+                        header("Content-Type: application/json");
+                        echo json_encode(["ok" => true, "receipt_file" => $receipt_file, "request_id" => $pay_req_id]);
+                        exit();
+                    }
                     header("Location: my_requests.php?msg=paid&req_id=" . $pay_req_id);
                     exit();
                 }
@@ -58,6 +64,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["pay_request_id"])) {
         } catch (Exception $e) {
             $error = "Unable to submit payment receipt: " . $e->getMessage();
         }
+    }
+    if ($is_ajax) {
+        header("Content-Type: application/json");
+        echo json_encode(["ok" => false, "error" => $error]);
+        exit();
     }
 }
 
@@ -69,19 +80,23 @@ $services_map = [
 ];
 
 $badge_map = [
-    "Pending"  => "badge-pending",
-    "Approved" => "badge-approved",
-    "Ready"    => "badge-ready",
-    "Released" => "badge-released",
-    "Rejected" => "badge-rejected",
+    "Pending"    => "badge-pending",
+    "In Process" => "badge-approved",
+    "Paid"       => "badge-approved",
+    "Approved"   => "badge-approved",
+    "Ready"      => "badge-ready",
+    "Released"   => "badge-released",
+    "Rejected"   => "badge-rejected",
 ];
 
 $status_desc = [
-    "Pending"  => "Your request has been received and is being reviewed by the barangay. No payment is required yet.",
-    "Approved" => "Your request has been approved! Please complete the QR payment below (if applicable) so the barangay can finalize your document.",
-    "Ready"    => "Your document is ready! You can now download and print it or claim it at the barangay hall.",
-    "Released" => "Your document has been released. Request process completed.",
-    "Rejected" => "Your request has been declined. Please see the remarks below.",
+    "Pending"    => "Your request has been received and is being reviewed by the barangay. No payment is required yet.",
+    "In Process" => "Your request is now in process / approved! Please complete the QR payment below (if applicable) so the barangay can finalize your document.",
+    "Paid"       => "Your payment has been confirmed and your request is being processed.",
+    "Approved"   => "Your request has been approved! Please complete the QR payment below (if applicable) so the barangay can finalize your document.",
+    "Ready"      => "Your document is ready! You can now download and print it or claim it at the barangay hall.",
+    "Released"   => "Your document has been released. Request process completed.",
+    "Rejected"   => "Your request has been declined. Please see the remarks below.",
 ];
 
 $my_requests = [];
@@ -115,7 +130,7 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Requests - BarangayGo</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1796827805">
     <style>
         /* ── Container ── */
         .hist-wrap {
@@ -430,6 +445,7 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                         $date_key = date("Y-m-d", strtotime($r["created_at"]));
                         $grouped[$date_key][] = $r;
                     }
+                    krsort($grouped);
 
                     foreach ($grouped as $date_key => $items):
                         $display_date = date("F j, Y", strtotime($date_key));
@@ -523,7 +539,7 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                             <?= htmlspecialchars($status_desc[$st] ?? "", ENT_QUOTES); ?>
                         </p>
 
-                        <?php if (($st === "Approved" || $st === "Ready") && $r_amt > 0 && empty($r["payment_receipt"]) && $r_pst !== "Paid"): ?>
+                        <?php if (($st === "Approved" || $st === "Ready" || $st === "In Process") && $r_amt > 0 && empty($r["payment_receipt"]) && $r_pst !== "Paid"): ?>
                             <?php render_approved_qr_payment_box($pay_settings, (int)$r["request_id"], $r_amt, $s_name); ?>
                         <?php endif; ?>
 
@@ -535,8 +551,8 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                         </div>
                         <?php endif; ?>
 
-                        <!-- Document Download -->
-                        <?php if (!empty($r["document_file"])): ?>
+                        <!-- Document Download (Only shown when Ready or Released) -->
+                        <?php if (!empty($r["document_file"]) && in_array($st, ["Ready", "Released"], true)): ?>
                         <div style="
                             margin-top: 14px;
                             padding: 14px 18px;
@@ -572,30 +588,26 @@ $rejected   = count(array_filter($my_requests, fn($r) => $r["status"] === "Rejec
                         <?php endif; ?>
 
                         <!-- CRUD Actions para sa Resident -->
+                        <?php if ($st === "Pending"): ?>
                         <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                             <div style="font-size: 0.78rem; color: var(--text-soft);">
-                                <?php if ($st === "Pending"): ?>
-                                    ⏳ You can still edit or cancel this request while it is Pending.
-                                <?php else: ?>
-                                    🔒 This request has already been processed by the barangay.
-                                <?php endif; ?>
+                                ⏳ You can still edit or cancel this request while it is Pending.
                             </div>
-                            <?php if ($st === "Pending"): ?>
                             <div style="display: flex; gap: 8px; align-items: center;">
-                                <a href="edit_request.php?id=<?= (int)$r["request_id"]; ?>" 
-                                   class="btn-new-request" 
+                                <a href="edit_request.php?id=<?= (int)$r["request_id"]; ?>"
+                                   class="btn-new-request"
                                    style="padding: 6px 14px; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
                                     ✏️ Edit
                                 </a>
-                                <button type="button" 
+                                <button type="button"
                                         onclick="openCancelModal(<?= (int)$r['request_id']; ?>, '<?= addslashes(htmlspecialchars($s_name, ENT_QUOTES)); ?>')"
-                                        class="btn" 
+                                        class="btn"
                                         style="padding: 6px 14px; font-size: 0.8rem; background: #ef4444; border-color: #ef4444; color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                     🗑️ Cancel
                                 </button>
                             </div>
-                            <?php endif; ?>
                         </div>
+                        <?php endif; ?>
 
                     </div><!-- end tl-card -->
                     <?php endforeach; ?>
